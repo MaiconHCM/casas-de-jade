@@ -113,7 +113,8 @@
   }
 
   function plan(s) {
-    const p = {food: -s.soldiers, gold: -s.soldiers, qi: 0, repair: 0, capacity: 150};
+    const b=s.legacy;
+    const p = {food: (b?.food||0)-s.soldiers, gold: (b?.gold||0)-s.soldiers, qi: b?.qi||0, repair: b?.kits||0, capacity: 150+(b?.slots||0)};
     for (const land of s.lands) {
       const m = person(s, land.manager);
       if (!m) continue;
@@ -136,7 +137,7 @@
   // Os alojamentos são compartilhados, o comando pertence a cada membro.
   function limit(s, id) {
     const managed = s.lands.reduce((n,l)=>n+(l.manager===id && l.type==='barracks' ? l.level||1 : 0),0);
-    return (s.chief === id ? 150 : 50) + managed * 250;
+    return (s.chief === id ? 150+(s.legacy?.slots||0) : 50) + managed * 250;
   }
   function strength(s) {
     if (!s.soldiers) return 0;

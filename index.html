@@ -10,12 +10,14 @@
 <meta name="description" content="Cultive sua linhagem, administre terras e dispute a influência de cinco cidades em Casas de Jade.">
 <title>Casas de Jade</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="life.css">
 </head>
 <body>
 <main id="game" aria-label="Casas de Jade">
   <canvas id="board" aria-hidden="true"></canvas>
   <div id="controls" aria-label="Controles da campanha"></div>
   <section id="page" hidden></section>
+  <section id="adventure" hidden aria-label="Aventuras da Casa"></section>
   <div id="boot">Abrindo os pergaminhos…</div>
   <noscript>Ative o JavaScript para jogar Casas de Jade.</noscript>
 </main>
@@ -25,6 +27,9 @@
 <script src="game.js"></script>
 <script src="map.js"></script>
 <script src="render.js"></script>
+<script src="stories.js"></script>
+<script src="life.js"></script>
+<script src="life-view.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

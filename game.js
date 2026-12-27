@@ -170,7 +170,7 @@
       v.parent=tutor?tutor.id:s.chief;
     }
   }
-  const influence=(s,i)=>Math.round(Eco.strength(s)+
+  const influence=(s,i)=>Math.round(Eco.strength(s)+(s.legacy?.influence||0)+
     s.lands.filter(l=>l.city===i&&l.manager!==null).length*22+
     s.people.reduce((a,p)=>a+7*p.level,0)+12*s.claims.length);
   const opposition=(s,i)=>Math.max(...s.cities[i].houses.map(h=>h.power));

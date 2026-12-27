@@ -25,7 +25,7 @@ const html = read('index.html')
       const code = read(file).replace(/<\/script\b/gi, tag => '<\\' + tag.slice(1));
       return '<script>\n' + code + '\n</script>';
     })
-  .replace(/assets\/(?:retratos|vale)\.webp/g, dataUrl);
+  .replace(/assets\/(?:retratos|vale|cenas|yun)\.webp/g, dataUrl);
 
 if (/<script\b[^>]*\bsrc\s*=|<link\b[^>]*\brel=["']stylesheet["']/i.test(html)) {
   throw new Error('Ainda existem scripts ou estilos externos. Verifique index.html.');

@@ -2,13 +2,14 @@
   'use strict';
   const $=id=>document.getElementById(id),game=$('game'),board=$('board'),ctx=board.getContext('2d'),
     controls=$('controls'),page=$('page'),dialog=$('dialog'),toast=$('toast');
-  const art={}, key='jade-v1', esc=t=>String(t).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+  const adventure=$('adventure');
+  const art={}, key='jade-rpg-v2', esc=t=>String(t).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
   const num=v=>Number(v).toLocaleString('pt-BR'), delta=n=>(n>0?'+':'')+num(n);
   const defaults=()=>({person:0,tab:0,city:0,speed:1,running:false,zoom:1,dx:0,dy:0,phase:0});
   const info=(a,b,bad=false)=>`<div class="info"><span>${esc(a)}</span><strong class="${bad?'loss':''}">${esc(b)}</strong></div>`;
   const button=(act,label,id='',cls='')=>`<button type="button" data-action="${act}" data-id="${esc(id)}" class="${cls}">${esc(label)}</button>`;
-  const face=(p,large=false)=>`<span class="face ${large?'large':''}" style="background-position:${(p.face%4)*100/3}% ${Math.floor(p.face/4)*100/3}%"></span>`;
-  let s=Jade.start(),u=defaults(),ready=false,dims,storage=true,timer,noticeTimer,drag=null,ignoreClick=false;
+  const face=(p,large=false)=>p.young?`<span class="face lord ${large?'large':''}"></span>`:`<span class="face ${large?'large':''}" style="background-position:${(p.face%4)*100/3}% ${Math.floor(p.face/4)*100/3}%"></span>`;
+  let s=Life.start('Jade-'+Math.floor(Math.random()*1000000),'de Jade'),u=defaults(),ready=false,dims,storage=true,timer,noticeTimer,drag=null,ignoreClick=false;
   function read(slot){
     try{
       const previous=JSON.parse(localStorage.getItem(slot));
@@ -25,7 +26,9 @@
   const previous=read(key);
   if(previous){s=previous;u.person=s.chief;u.city=s.home}
 
+  const reading=()=>!!s.life&&!s.gameOver&&!u.govern;
   function draw(){
+    if(reading())return;
     if(!ready)return;
     const w=game.clientWidth,h=game.clientHeight,dpr=Math.min(window.devicePixelRatio||1,2);
     if(board.width!==Math.round(w*dpr)||board.height!==Math.round(h*dpr)){
@@ -85,7 +88,7 @@
       <p>${i===s.home?'Sede da sua Casa · ':''}${num(c.civilians)} civis · ${own} ${own===1?"propriedade ativa":"propriedades ativas"}</p>
       ${c.houses.map(h=>`<div class="member">${face(h)}<div><strong>${esc(h.name)}</strong><small>${esc(h.leader)} · ${h.soldiers} soldados</small></div><b>${h.power}</b></div>`).join('')}
       <h3>Conselho local</h3>${info('Sua influência',strength)}${info('Maior rival',opposition)}
-      <small>O conselho considera tropas equipadas, moral, cultivo, imóveis ativos na cidade e o apoio de outras cidades.</small>
+      <small>Aumente a influência com tropas, cultivo e imóveis.</small>
       <p>Relíquia · <b>${esc(c.relic)}</b><br>+8 Qi por estação após a aliança.</p>
       ${s.claims.includes(i)?'<div class="note">Esta cidade já apoia sua Casa.</div>':!own?button('build','Construir na cidade','','primary full'):button('claim','Disputar apoio · '+Jade.cost(s,i)+' ouro','','primary full')}
       ${button('tab','Visitar mercado',3,'full')}</section>`;
@@ -103,7 +106,7 @@
     const commanders=selected=>s.people.map(p=>`<option value="${p.id}" ${p.id===selected?'selected':''}>${esc(p.name)} · ${p.guard}/${Eco.limit(s,p.id)} · ${p.loyalty}%</option>`).join('');
     const excess=s.people.filter(p=>p.guard>Eco.limit(s,p.id));
     return `<section class="paper"><div class="spread"><h2>Domínios da Casa</h2><div class="actions tools">${button('guard','Guarda','','jump')}${button('build','Construir','','primary')}</div></div>
-      <p>Até dois bens por pessoa. A gestão e a lealdade afetam a produção. Sem gestor, o bem fica inativo.</p>
+      <p>Cada pessoa pode gerir dois bens. Escolha alguém leal.</p>
       ${s.lands.map((l,i)=>{
         const m=Jade.find(s,l.manager);
         return `<div class="line"><div><strong>${Eco.buildings[l.type].name}${l.type==='barracks'?' · Nv. '+(l.level||1):''}</strong> · ${esc(s.cities[l.city].name)}
@@ -117,7 +120,7 @@
       ${info('Soldados',s.soldiers+' / '+e.capacity)}${info('Moral',s.morale+'%',s.morale<50)}
       ${info('Avarias',s.broken,s.broken>0)}${info('Forjas',e.repair+' kits por estação')}
       ${info('Força efetiva',Math.round(Eco.strength(s)))}
-      <p>Cada soldado consome 1 de ouro e 1 de comida por estação. O desgaste atinge 10% do equipamento em uso. Cada kit repara uma avaria.</p>
+      <p>Por soldado, reserve 1 ouro e 1 comida por estação. A forja repõe equipamentos.</p>
       <label for="commander">Comandante · soldados / limite · lealdade</label>
       <select id="commander">${commanders(available?.id??s.chief)}</select>
       <div class="actions">${button('enlist','Dispensar 50',-50)}${button('enlist','Recrutar 50',50,'primary')}</div>
@@ -130,7 +133,7 @@
   }
   function market(){
     const c=s.cities[u.city];
-    return `<section class="paper"><h2>Mercado de ${esc(c.name)}</h2><p>As Casas rivais compram neste mercado a cada estação. O preço reage ao estoque da cidade.</p>
+    return `<section class="paper"><h2>Mercado de ${esc(c.name)}</h2><p>As outras Casas compram aqui. Quanto menos estoque, maior o preço.</p>
       ${cityPicks()}
       ${['food','kits'].map((r,i)=>{
         const cost=Eco.price(s,u.city,r);
@@ -144,6 +147,14 @@
   }
   function render(reset=false){
     if(!ready)return;
+    const story=reading();
+    adventure.hidden=!story;board.hidden=controls.hidden=story;
+    if(story){
+      page.hidden=true;
+      adventure.innerHTML=LifeView.render(s,u.chapter||'journey');
+      return;
+    }
+    adventure.innerHTML='';
     draw();page.hidden=u.tab===0||s.gameOver;
     if(!page.hidden){
       const y=reset?0:page.scrollTop;
@@ -173,25 +184,36 @@
       ${info('Ouro disponível',num(s.gold))}</form>`);
   }
   function menu(){
+    if(reading()){
+      const l=s.life;
+      modal(s.name,`<p>${esc(Life.hero(s))} · ${l.age} anos · ${Life.time(s)}</p>
+        <p>${Life.adult(s)?'Três decisões avançam uma estação. Entre em Casa para governar.':'Três escolhas por ano. Aos 12, você treina. Aos 18, assume a Casa.'}</p>
+        <small>${storage?'Salvo neste navegador':'Salvamento indisponível'} · ${esc(s.seed)}</small>
+        ${button('close','Continuar','','primary full')}
+        <div class="actions">${button('checkpoint','Guardar cópia')}${button('restore','Recuperar cópia')}</div>
+        ${button('new','Nova história','','full')}
+        ${read('jade-v1')?button('v1','Abrir campanha anterior','','full'):''}`);
+      return;
+    }
     modal(s.name,`${goal()}<p>Semente <b>${esc(s.seed)}</b> · ${s.people.length} membros · ${s.generation}ª geração</p>
-      ${button('step','Avançar uma estação','','primary full')}
+      ${s.life?button('journey','Voltar à história','','primary full'):button('step','Avançar uma estação','','primary full')}
       <div class="actions">${button('help','Como jogar')}${button('log','Crônica')}${button('roster','Membros')}</div>
       <hr><small>${storage?'A campanha é salva automaticamente neste navegador.':'Armazenamento local indisponível. Esta partida ficará na memória da aba.'}</small>
       <div class="actions">${button('checkpoint','Guardar cópia')}${button('restore','Recuperar cópia')}</div>
-      ${button('new','Novo mundo','','full')}${button('close','Continuar partida','','full')}`);
+      ${button('new','Nova história','','full')}${button('close','Continuar partida','','full')}`);
   }
   function newGame(){
-    modal('Fundar uma Casa',`<form id="creation">
+    modal('Nova história',`<form id="creation">
       <label for="name">Nome da Casa, opcional</label><input id="name" maxlength="22" placeholder="Ex. da Lua Vermelha" autocomplete="off">
       <label for="seed">Semente do mundo</label><input id="seed" required maxlength="32" autocomplete="off" value="Jade-${Math.floor(Math.random()*999999)}">
-      <p>Uma mesma semente repete o mapa, as Casas rivais e os personagens iniciais. Deixe o nome em branco para sortear uma Casa.</p>
-      <small>Ao fundar, a partida atual substitui a cópia de reserva local. Você poderá recuperá-la pelo menu se o armazenamento estiver disponível.</small>
+      <p>A mesma semente repete o mundo e o sorteio das aventuras.</p>
+      <small>A partida atual substitui a cópia de reserva local. Você poderá recuperá-la pelo menu se o armazenamento estiver disponível.</small>
       <button type="submit" class="primary full">Gerar mundo e jogar</button></form>`);
   }
   function help(){
-    modal('Como jogar',`${goal()}<h3>Primeira estação</h3><p>Selecione o chefe e cultive duas vezes. Em Domínios, recrute 50 soldados. Visite o Mundo e escolha outra cidade para construir um entreposto. Compare a sua influência com as Casas rivais antes de disputar apoio.</p>
+    modal('Como jogar',`${goal()}<h3>Primeira estação</h3><p>Selecione o chefe e cultive até alcançar Alma nascente. Em Domínios, recrute 50 soldados. Visite o Mundo e escolha outra cidade para construir um entreposto. Compare a sua influência com as Casas rivais antes de disputar apoio.</p>
       <h3>Linhagem</h3><p>Toque em um retrato para selecioná-lo e novamente para abrir as decisões. Arraste a árvore para explorar os ramos. A linha verde indica orientação e a vermelha indica cobrança. Use a roda do mouse ou dois dedos para ampliar.</p>
-      <h3>Tempo e sucessão</h3><p>O triângulo inicia o relógio. O botão ao lado de 4× avança uma estação. Cada ano tem quatro estações. Cultive para prolongar a vida da chefia. Se ela morrer, a Casa precisará de um sucessor leal com Fundação. Os bens vagos ficam inativos até a nova nomeação.</p>
+      <h3>Tempo e sucessão</h3><p>${s.life?'Volte à história. Três decisões avançam uma estação.':'Use o triângulo para iniciar o relógio.'} Quatro estações formam um ano. Cultive para prolongar a vida da chefia. Se ela morrer, a Casa precisará de um sucessor leal com Fundação. Os bens vagos ficam inativos até a nova nomeação.</p>
       <h3>Rivais e tropas</h3><p>Ouro paga soldos e construções. Acumule comida e kits para evitar deserções e avarias. O comércio é feito em lotes de 50. Aliar uma cidade concede sua relíquia e fortalece a próxima disputa.</p>${button('close','Entendi','','full primary')}`);
   }
   function complete(oldWin,oldChief){
@@ -210,6 +232,27 @@
   function execute(a,id=''){
     const n=Number(id),was=s.won,head=s.chief;
     let result;
+    if(a==='v1'){
+      const old=read('jade-v1');if(!old||!save(key+'-copy'))return message('Não foi possível guardar a história.',true);
+      s=old;u=defaults();u.person=s.chief;dialog.close();save();render(true);return;
+    }
+    if(['journey','skills','memories','govern'].includes(a)&&s.life&&!s.gameOver){
+      if(a==='govern'&&!Life.adult(s))return;
+      pause();if(dialog.open)dialog.close();
+      toast.hidden=true;u.govern=a==='govern';u.chapter=u.govern?'journey':a;
+      render(true);return;
+    }
+    if(a==='choose'||a==='continue'||a==='practice'){
+      if(!reading())return;
+      const success=a==='choose'?Life.choose(s,n):a==='continue'?Life.next(s):Life.train(s,id);
+      if(!success)return;
+      toast.hidden=true;u.chapter='journey';
+      complete(was,head);
+      if(a==='practice')message(Life.skills[id][0]+' · +1 de experiência');
+      return;
+    }
+    if(reading()&&!['menu','close','new','checkpoint','restore','swap'].includes(a))return;
+    if(s.life&&['step','speed','play'].includes(a))return;
     if(a==='close'){dialog.close();return}
     if(a==='menu'){menu();return}
     if(a==='new'){newGame();return}
@@ -220,7 +263,7 @@
     if(a==='restore'){
       const alt=read(key+'-copy');
       if(!alt){message('Nenhuma cópia disponível neste navegador.',true);return}
-      modal('Recuperar a cópia?',`<p>${esc(alt.name)} · ${Jade.date(alt.turn)}. A cópia e a campanha ativa serão trocadas.</p>${button('swap','Recuperar','','primary full')}`);return;
+      modal('Recuperar a cópia?',`<p>${esc(alt.name)} · ${alt.life?alt.life.age+' anos · '+Life.time(alt):Jade.date(alt.turn)}. A cópia e a campanha ativa serão trocadas.</p>${button('swap','Recuperar','','primary full')}`);return;
     }
     if(a==='swap'){
       const alt=read(key+'-copy');
@@ -287,14 +330,16 @@
     if(e.target.id!=='creation')return;
     const seed=$('seed').value.trim();
     if(!seed){message('Digite uma semente.',true);return}
-    save(key+'-copy');s=Jade.start(seed,$('name').value);u=defaults();
-    dialog.close();save();render(true);message(s.logs[0].text);
+    save(key+'-copy');s=Life.start(seed,$('name').value);u=defaults();
+    dialog.close();save();render(true);
   });
   document.addEventListener('keydown',e=>{
     if(e.target.closest('g[data-action]')&&['Enter',' '].includes(e.key)){
       e.preventDefault();execute('city',e.target.closest('g').dataset.id);return;
     }
     if(dialog.open||e.target.closest('button,input,select'))return;
+    if(s.life&&e.key==='Escape'){menu();return}
+    if(s.life)return;
     if(e.key===' '){e.preventDefault();execute('play')}
     if(e.key==='ArrowRight'){e.preventDefault();execute('step')}
     if(e.key==='Escape')menu();
@@ -350,12 +395,13 @@
   function load(url){
     return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=url});
   }
-  Promise.all([load('assets/retratos.webp'),load('assets/vale.webp')]).then(([faces,bg])=>{
+  Promise.all([load('assets/retratos.webp'),load('assets/vale.webp'),load('assets/yun.webp')]).then(([faces,bg,yun])=>{
+    art.yun=yun;
     art.faces=faces;art.bg=bg;ready=true;render(true);$('boot').hidden=true;
     if(!save())message('Armazenamento indisponível. Mantenha a aba aberta para jogar.',true);
     if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
       setInterval(()=>{
-        if(!document.hidden&&!dialog.open&&!u.tab&&!s.gameOver&&u.running){
+        if(!document.hidden&&!dialog.open&&!reading()&&!u.tab&&!s.gameOver&&u.running){
           u.phase+=.12;draw();
         }
       },120);

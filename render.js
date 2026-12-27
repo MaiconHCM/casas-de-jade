@@ -88,7 +88,7 @@
       ctx.restore();button(x,y,bw,bh,action,label,id);
     }
     function portrait(p,x,y,r,selected){
-      const fr=art.faces,sz=fr.width/4;
+      const fr=p.young?art.yun:art.faces,sz=fr.width/(p.young?2:4);
       const metal=grad(x-r,y-r,x+r,y+r,['#835315','#eeb349','#fff7be','#a2651e','#e8be61']);
       ctx.save();ctx.shadowColor='#4b351245';ctx.shadowOffsetY=3;ctx.shadowBlur=7;
       circle(x,y,r+2,ivory,metal,2);ctx.restore();
@@ -98,7 +98,7 @@
       }
       circle(x,y,r,metal);
       ctx.save();circle(x,y,r-3);ctx.clip();
-      ctx.drawImage(fr,p.face%4*sz+2,Math.floor(p.face/4)*sz+2,sz-4,sz-4,x-r,y-r,r*2,r*2);
+      ctx.drawImage(fr,(p.young?1:p.face%4)*sz+2,(p.young?1:Math.floor(p.face/4))*sz+2,sz-4,sz-4,x-r,y-r,r*2,r*2);
       ctx.restore();circle(x,y,r-3,null,'#735029',.8);
       const size=clamp(r*.196,8.6,16);
       circle(x,y+r,size+1,ivory,'#7e5219',1);circle(x,y+r,size,palette[p.element],metal,1.6);
@@ -275,6 +275,13 @@
     const cy=foot+(wide?26:mobile?27:32),start=touch?12:25;
     txt(Jade.seasons[s.turn%4],start,cy-8,touch?15:18,jade,'left','bold',tiny?77:touch?89:125);
     txt('Ano '+(Math.floor(s.turn/4)+1),start,cy+11,mobile?13:15,ink,'left');
+    if(s.life&&!s.gameOver){
+      const bx=touch?111:140,bw=Math.min(210,w-bx-10);
+      box(bx,cy-21,bw,42,'Voltar à história','journey',true);
+      if(w-bx-bw>200)txt('Três decisões avançam uma estação.',bx+bw+20,cy,15,ink,'left','italic',w-bx-bw-34);
+      else if(mobile&&!short)txt('Três decisões avançam uma estação.',w/2,foot+66,14,ink);
+      ctx.restore();return {hits,bar,foot,mainRight,yEnd};
+    }
     const playX=touch?(tiny?115:mobile?Math.max(125,w/2-66):131):170;
     circle(playX,cy,18,jade,gold,1.6);circle(playX,cy,15,null,'#d5be78');
     icon(u.running?'pause':'play',playX,cy,.78,ivory,ivory);
