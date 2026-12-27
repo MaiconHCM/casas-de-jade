@@ -2,25 +2,29 @@
 
 [Jogar no navegador](https://casas-de-jade.magicwatermelon32.chatgpt.site)
 
-RPG de estratégia e cultivo em português. Yun começa aos 8 anos, às 8h do primeiro dia da primavera. Escolha como passar o dia entre as pessoas da Casa.
+RPG de estratégia e cultivo em português. Yun começa aos 8 anos, na primeira manhã da primavera. Escolha uma atividade e acompanhe o dia na árvore da Casa.
 
 ## Primeiros passos
 
-- Em **Meu dia**, toque em **Pescar** ou **Construir** para praticar por três horas. **Treinar** e **Cozinhar** duram duas horas. O relógio começa sozinho e para ao terminar. Cancelar preserva o tempo já gasto e encerra a tarefa sem entregar a recompensa final.
-- Toque no triângulo para deixar o tempo correr e nas duas barras para pausar. Os botões **−** e **+** ajustam a velocidade de 0,5× a 8×. A 1×, uma hora leva três segundos. **+1 hora** avança um passo. Ao sair da aba ou abrir uma ficha, o jogo pausa.
-- Uma estação dura 90 dias. A idade muda a cada 360 dias. **Avançar dias** permite esperar por um, sete ou trinta dias ou até a próxima estação. Esse avanço opcional pausa nos encontros e na virada da estação. A partir das 18h, você pode dormir até as 6h.
-- O ponto verde na árvore marca quem está livre para conversar. Toque no retrato para consultar o horário, o traço, a opinião e a última lembrança. Uma conversa leva uma hora e pode acontecer uma vez por dia com cada pessoa. Assuntos mudam conforme vocês se conhecem.
-- **Habilidades** mostra o progresso em oito áreas. Uma prática no nível zero rende 1 XP. Depois, cada conclusão tem 30% de chance de render 1 XP, até o nível 5. **Diário** guarda as últimas 80 lembranças e o saldo de recursos.
+- Em **Meu dia**, toque em **Pescar**, **Treinar**, **Cozinhar** ou **Construir**. O tempo começa a correr e o foco se repete todos os dias. Toque em outra atividade para trocar. **Tirar foco** interrompe a rotina e pausa o jogo.
+- Cada dia tem seis períodos. Yun pratica de **manhã**, ao **meio-dia**, à **tarde** e ao **pôr do sol**. À **noite** e de **madrugada**, descansa automaticamente. O foco volta de manhã. Se escolher uma atividade durante o descanso, ela começa na manhã seguinte.
+- O triângulo inicia o tempo e as duas barras pausam. Use **−** e **+** para mudar a velocidade de 0,5× a 8×. A 1×, cada período ativo leva quatro segundos e cada período de descanso leva um segundo e meio. **+1 período** avança um passo e pausa. Ao sair da aba ou abrir uma ficha, o jogo pausa.
+- Uma estação dura 90 dias e um ano dura 360 dias. **Avançar dias** simula um, sete ou trinta dias ou o restante da estação. O avanço mantém o foco e para nos encontros e na mudança de estação.
+- O ponto verde na árvore marca quem está livre. Toque em um retrato para ver a disponibilidade, o traço, a opinião e a última lembrança. Uma conversa ocupa um período e preserva o foco. Você pode falar com cada pessoa uma vez por dia.
+- **Habilidades** mostra o progresso em oito áreas. A primeira prática rende 1 XP. Nos níveis de 1 a 4, a chance de receber 1 XP por prática é de 25%, 12%, 7% e 3%, respectivamente. O máximo é o nível 5.
+- **Diário** guarda as últimas 80 lembranças e o saldo de recursos. Cada ofício que produz recursos faz uma entrega por dia. Antes da chefia, a prática pode acumular até 400 de ouro, 180 de comida e 160 de Qi. Os prêmios das escolhas podem passar desses limites.
 
 ## Encontros e vínculos
 
-Há dias tranquilos e dias com um encontro aleatório. Entre 6h e 22h, cada hora de atividade tem 7,5% de chance de sorteio. Em espera, essa chance cai para 0,1% por hora. Dormir não dispara encontros aleatórios. A velocidade muda o tempo de espera entre as horas, sem mudar o sorteio. **Concluir agora** também simula cada hora e respeita essas pausas.
+Há 95 encontros, dos quais 74 são próprios de uma atividade. Ao sortear um encontro de atividade, o jogo escolhe primeiro a raridade. Quando as três categorias estão disponíveis, os pesos são 68% para comuns, 25% para incomuns e 7% para raros. As histórias inéditas têm prioridade dentro da categoria. Amizades e rivalidades também podem gerar encontros.
 
-O encontro interrompe o relógio. Leia as duas a quatro opções e escolha. Algumas dependem de uma habilidade ou de um vínculo. Outras só deixam uma lembrança. O jogo indica os efeitos e a chance de receber XP. Quando o ganho de bens depende do mesmo teste, a opção informa isso. Você pode retomar uma atividade de onde parou, sem gastar horas adicionais com a escolha.
+Pode haver dias tranquilos e no máximo um encontro aleatório por dia. Durante os primeiros sete dias com um foco, a chance por período ativo é de 9%. Do oitavo ao trigésimo dia, cai para 3%. Depois, fica em 1,5%. Trocar de foco reinicia a sequência. Sem foco, a chance é de 0,5%. Durante o descanso, não há sorteios. Alterar a velocidade não muda as probabilidades.
+
+O encontro aparece no centro da tela e pausa o jogo. Há de duas a quatro opções. Algumas exigem habilidade ou vínculo. Outras só deixam uma lembrança. As opções indicam os efeitos e a chance de receber XP. Depois de responder, escolha **Retomar foco** ou **Ficar em pausa**. A resposta encerra o período da prática sem cobrar outro.
 
 A opinião vai de −100 a +100. Uma amizade começa em +30 e permite pedir mantimentos uma vez por semana. A rivalidade começa em −25. Os vínculos afetam lealdade, conselhos e eventos. É possível se desculpar e reconstruir uma relação. Aos 12 anos, Yun pode liderar, comandar, meditar e negociar. Aos 16, vira herdeiro. Aos 18, assume a chefia, mantém as relações e transfere as economias para a Casa. **Governar** abre a administração. A economia avança uma vez por estação.
 
-Para reproduzir um encontro durante a primeira pescaria, crie uma história com a semente `Vale-3` e toque em **Pescar** logo às 8h. Às 9h, decida se vai guardar o lugar de Liu Lian na margem.
+Para testar um encontro raro, crie uma história com a semente `Rio-31` e toque em **Pescar** logo na primeira manhã. Em **A carpa dourada**, você pode tentar fisgar o peixe ou ajudar Bo a soltar a linha.
 
 ## Como jogar
 
@@ -48,7 +52,7 @@ Cultivar prolonga a vida. Escolha um sucessor com pelo menos Fundação e 50 de 
 
 No menu **☰ → Nova história**, escolha a semente e, se quiser, o nome da Casa. Use `Jade-108` para jogar com o mapa clássico. Uma mesma semente reproduz as cidades, os personagens iniciais, as Casas rivais e os estoques. A cartografia usa seu próprio gerador e abrir o mapa não altera os sorteios da partida.
 
-A migração das partidas antigas do RPG conserva idade, níveis, recursos e diário. Uma cena antiga que ficou pendente é encerrada na migração. O progresso é salvo neste navegador quando o armazenamento local está disponível. O menu permite **Guardar cópia** e **Recuperar cópia**. A recuperação troca a campanha ativa pela reserva. Criar um mundo substitui a reserva pela partida anterior. Limpar os dados do navegador ou mudar de endereço pode tornar a partida indisponível. A opção **Abrir campanha anterior** aparece quando existe um salvamento da primeira versão no mesmo navegador. Ela mantém a partida antiga e permite retomar a história pela cópia de reserva.
+A migração do RPG conserva idade, níveis, recursos e diário. Na versão com horas, a atividade em andamento vira um foco pausado e o encontro pendente permanece disponível. Só o antigo prólogo de três decisões por ano encerra cenas pendentes. O tempo não avança com o jogo fechado. O progresso é salvo neste navegador quando o armazenamento local está disponível. O menu permite **Guardar cópia** e **Recuperar cópia**. A recuperação troca a campanha ativa pela reserva. Criar um mundo substitui a reserva pela partida anterior. Limpar os dados do navegador ou mudar de endereço pode tornar a partida indisponível. A opção **Abrir campanha anterior** aparece quando existe um salvamento da primeira versão no mesmo navegador. Ela mantém a partida antiga e permite retomar a história pela cópia de reserva.
 
 ## Desenvolvimento
 
@@ -63,8 +67,8 @@ O segundo comando cria `dist/Casas-de-Jade.html` com os scripts, os estilos e as
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| `life.js` e `stories.js` | Relógio, 57 encontros, 156 escolhas, habilidades, sorteios e herança |
-| `relations.js` | Horários, 24 assuntos, opinião, memórias e vínculos |
+| `life.js` e `stories.js` | Períodos, focos, 95 encontros, 249 escolhas, habilidades, sorteios e herança |
+| `relations.js` | Disponibilidade, 24 assuntos, opinião, memórias e vínculos |
 | `life-view.js` e `life.css` | Árvore interativa, atividades, encontros e diário |
 | `game.js` | Semente, personagens, vínculos, cultivo, sucessão, influência e vitória |
 | `economy.js` | Produção, preços, tropas, comandantes e compras dos rivais |

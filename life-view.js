@@ -1,6 +1,12 @@
 (() => {
   'use strict';
   const paths={
+    sunrise:'M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 3v4M3 8l2 2M19 10l2-2M2 13h1M21 13h1',
+    sunset:'M2 16h20M6 16a6 6 0 1 1 12 0M4 19h16M9 22h6M12 2v4M3 6l3 3M21 6l-3 3',
+    dawn:'M17 6L16 9L13 10L16 11L17 14L18 11L21 10L18 9ZM4 15h4M6 13v4M8 5h3M9.5 3.5v3M3 21h18',
+    check:'M4 12l5 5 11-11',
+    step:'M5 4l10 8-10 8zM19 4v16',
+    gem:'M3 9l5-6h8l5 6-9 12zM3 9h18M8 3l4 6 4-6M12 9v12',
     play:"M7 4L20 12L7 20Z",pause:"M6 4h3v16H6zM15 4h3v16h-3z",days:"M3 5h18v16H3zM7 3v5M17 3v5M3 11h18M8 16h1M13 16h3",
     chat:"M21 11a9 8 0 0 1-9 8 10 10 0 0 1-4-.8L3 20l1.5-5A9 8 0 1 1 21 11ZM8 11h.1M12 11h.1M16 11h.1",
     tree:"M10 3h4v4h-4zM3 17h4v4H3zM10 17h4v4h-4zM17 17h4v4h-4zM12 7v10M5 17v-5h14v5",
@@ -66,10 +72,12 @@
       }).join('')+'</div>';
   }
   function timebar(s,running){
-    const l=s.life,i=Life.speeds.indexOf(l.speed);
-    return `<div class="today"><div class="now">${icon(l.hour>=18||l.hour<6?'moon':'sun')}<div><strong>${Life.time(s)}</strong><small>${Life.day(s)}</small></div></div>
+    const l=s.life,i=Life.speeds.indexOf(l.speed),marks=['sunrise','sun','sun','sunset','moon','dawn'];
+    const strip=Life.periods.map((period,j)=>`<i class="${j===l.period?'current':j<l.period?'past':''}" title="${period}"></i>`).join('');
+    return `<div class="today"><div class="now">${icon(marks[l.period])}<div><strong>${Life.time(s)}</strong><small>${Life.day(s)}</small></div></div>
       <div class="tempo"><button data-action="clock" aria-label="${running?'Pausar':'Iniciar tempo'}" title="${running?'Pausar':'Iniciar tempo'}">${icon(running?'pause':'play')}</button>
-      <button data-action="slower" aria-label="Desacelerar" ${i===0?'disabled':''}>−</button><b>${String(l.speed).replace('.',',')}×</b><button data-action="faster" aria-label="Acelerar" ${i===Life.speeds.length-1?'disabled':''}>+</button></div></div>`;
+      <button data-action="slower" aria-label="Desacelerar" ${i===0?'disabled':''}>−</button><b>${String(l.speed).replace('.',',')}×</b><button data-action="faster" aria-label="Acelerar" ${i===Life.speeds.length-1?'disabled':''}>+</button></div></div>
+      <div class="dayStrip" aria-label="Período ${l.period+1} de 6">${strip}</div>`;
   }
   function option(s,c,i){
     const locked=!Life.unlocked(s,c),notes=[];
@@ -80,54 +88,52 @@
     return `<button class="decision ${c.need?'rare':''}" data-action="choose" data-id="${i}" ${locked?'disabled':''}>
       <span class="token">${icon(locked?'lock':c.skill||'chat')}</span><span class="decision-main"><strong>${say(s,c.label)}</strong>${note?'<span>'+note+'</span>':''}</span></button>`;
   }
-  function question(s){
+  function question(s,resume=false){
     const e=Life.current(s),l=s.life,r=l.result;
-    const who=Jade.find(s,l.actor??r?.person);
-    const art=e?`<div class="illustration ${e.scene}"></div>`:'';
-    const stamp=`<div class="stamp">${who?portrait(who):icon('story')}<span>${Life.day(s)} · ${Life.time(s)}${who&&e?'<br>'+escape(who.name):''}</span></div>`;
-    if(r){
-      const go=l.task?'Retomar atividade':l.fast?'Rever o calendário':'Continuar';
-      return `<div class="encounter finished">${art}${stamp}<h1>${escape(r.title)}</h1><p>${escape(r.text)}</p>
-        ${r.note?'<div class="reward">'+escape(r.note)+'</div>':''}
-        ${startButton('continue',l.task?.key==='sleep'?'Voltar a dormir':go)}</div>`;
-    }
-    return `<div class="encounter">${art}${stamp}<h1>${say(s,e.title)}</h1><p>${say(s,e.text)}</p>
-      <div class="decisions">${e.choices.map((c,i)=>option(s,c,i)).join('')}</div></div>`;
+    const who=Jade.find(s,l.actor??r?.person),scene=e?.scene;
+    const where=e?.activity?title(e.activity):e?.bond||'Casa';
+    const art=scene?`<div class="illustration ${scene}"><span class="classTag ${e.rarity}">${icon(e.rarity==='rare'?'gem':e.activity||'story')}${where} · ${Life.rarities[e.rarity]}</span></div>`:'';
+    const stamp=`<div class="stamp">${who?portrait(who):icon('story')}<span>Dia ${l.day} · ${Life.time(s)}${who&&e?'<br>'+escape(who.name):''}</span></div>`;
+    const endFast=l.fast===1&&l.pendingPeriod;
+    const next=resume&&!endFast?(l.fast?'Retomar avanço':l.focus?'Retomar foco':'Retomar tempo'):'Continuar';
+    const result=r?`${r.note?'<div class="reward">'+escape(r.note)+'</div>':''}
+      <div class="after">${startButton('continue',next)}${resume&&!endFast?'<button data-action="stay">Ficar em pausa</button>':''}</div>`
+      :`<div class="decisions">${e.choices.map((c,i)=>option(s,c,i)).join('')}</div>`;
+    return `<article class="encounter ${r?'finished':''}">${art}<div class="eventBody">${stamp}
+      <h1 tabindex="-1" id="eventTitle">${r?escape(r.title):say(s,e.title)}</h1>
+      <p id="eventText">${r?escape(r.text):say(s,e.text)}</p>${result}</div></article>`;
   }
   function plans(s,running){
-    const l=s.life,t=l.task,recent=l.last;
-    if(t||l.fast){
-      const w=t?Life.work[t.key]:null,progress=t?(t.total-t.left)/t.total:1-l.fast/(l.fastTotal||l.fast);
-      return `<div class="doing"><div class="illustration ${w?.scene||'village'}"></div>
-        <h1>${w?.doing||'Avançando os dias'}</h1>
-        <span>${running?'':'Em pausa · '}${t?t.left+' h para terminar':l.fast<24?l.fast+' h restantes':Math.ceil(l.fast/24)+(l.fast>24?' dias restantes':' dia restante')}</span>
-        <progress max="1" value="${progress}"></progress>
-        <div class="taskButtons"><button data-action="cancelTask">${t?'Cancelar':'Parar aqui'}</button>
-        ${t?'<button data-action="finishTask">Concluir agora</button>':''}</div></div>`;
-    }
-    const actions=Object.keys(Life.work).filter(k=>k!=='sleep'&&(Life.work[k].age||8)<=l.age);
-    const night=!actions.some(k=>Life.canBegin(s,k));
-    const sleep=Life.canBegin(s,'sleep');
-    return `<div class="plans">
-      <h1>${night?'Hora de descansar':'O que fazer agora?'}</h1>
-      ${night?'<div class="illustration hall"></div>':
-      '<div class="tasks">'+actions.map(k=>{
-        const w=Life.work[k];
-        return `<button class="activity" data-action="begin" data-id="${k}" ${Life.canBegin(s,k)?'':'disabled'}>
-          <span class="illustration ${w.scene}"></span><span class="taskLabel">${icon(k)}<strong>${w.name}</strong><small>${w.hours} h</small></span></button>`;
-      }).join('')+'</div>'}
-      ${sleep?'<button class="sleep" data-action="begin" data-id="sleep">'+icon('moon')+'Dormir até as 6h</button>':''}
-      <div class="shortcuts"><button data-action="oneHour">${icon('time')} +1 hora</button>
-      <button data-action="days">${icon('days')} Avançar dias</button></div>
-      ${recent?'<div class="recent" role="status">'+escape(recent.title)+' · '+escape(recent.note||'No diário')+'</div>':''}
+    const l=s.life,rest=Life.resting(s),focus=l.focus,actions=Object.keys(Life.work).filter(k=>(Life.work[k].age||8)<=l.age);
+    const label=rest?'Descanso automático':focus?Life.work[focus].doing:'Escolha um foco';
+    const status=l.fast?Math.ceil(l.fast/6)+' d · '+(running?'Avançando':'Em pausa'):
+      rest?focus?'Amanhã · '+title(focus):'Até a manhã':
+      focus&&!running?'Em pausa':focus?'Foco contínuo':running?'Tempo livre':'';
+    const cancel=l.fast?'Parar avanço':focus?'Tirar foco':'';
+    const cards=actions.map(k=>{
+      const w=Life.work[k],selected=k===focus,n=Life.level(s,k);
+      return `<button class="activity" data-action="begin" data-id="${k}" aria-pressed="${selected}">
+        <span class="illustration ${w.scene}"></span><span class="taskLabel">${icon(k)}<strong>${w.name}</strong><small>Nv. ${n}</small></span>
+        ${selected?'<span class="chosen">'+icon('check')+'</span>':''}</button>`;
+    }).join('');
+    const last=l.last,stock=focus&&!Life.adult(s)&&Object.keys(Life.goods).find(k=>Life.work[focus][k]&&l.bag[k]>=Life.reserves[k]);
+    const hint=stock?'Reserva de '+Life.goods[stock]+' cheia · prêmios continuam valendo':
+      last?escape(last.title)+' · '+escape(last.note||'No diário'):focus?'O foco se repete todos os dias.':'Toque numa atividade para repeti-la todos os dias.';
+    return `<div class="plans"><div class="focusHead"><h1>${label}</h1>${status?'<small>'+status+'</small>':''}</div>
+      <div class="tasks" role="group" aria-label="Foco contínuo">${cards}</div>
+      <div class="shortcuts">
+      <button data-action="onePeriod" aria-label="Avançar um período">${icon('step')}+1 período</button>
+      ${cancel?'<button data-action="cancelTask">'+cancel+'</button>':''}
+      ${!l.fast?'<button data-action="days">'+icon('days')+'Avançar dias</button>':''}</div>
+      <div class="recent" role="status">${hint}</div>
       </div>`;
   }
   function skills(s){
     const l=s.life;
-    return `<section class="sheet"><h1>Habilidades</h1><p>A primeira prática de uma habilidade de nível 0 rende 1 XP. Depois, a chance é de 30% por atividade.</p>
+    return `<section class="sheet"><h1>Habilidades</h1><p>Você pratica a cada período ativo. A primeira prática rende 1 XP. A chance diminui conforme o nível sobe.</p>
       <div class="skill-grid">${Object.keys(Life.skills).map(k=>{
         const n=Life.level(s,k),xp=l.xp[k],min=Life.thresholds[n],max=Life.thresholds[n+1];
-        const label=n===5?'Nível máximo':(xp-min)+'/'+(max-min)+' XP';
+        const label=n===5?'Nível máximo':(xp-min)+'/'+(max-min)+' XP · '+Life.practiceChance[n]+'% por prática';
         return `<div class="skill"><span class="token">${icon(k)}</span><div class="skill-body"><strong>${title(k)} · Nv. ${n}</strong>
         <span>${label}</span><progress max="${max?max-min:1}" value="${max?xp-min:1}"></progress></div></div>`;
       }).join('')}</div>
@@ -139,22 +145,23 @@
     return `<section class="sheet"><h1>Diário de ${escape(Life.hero(s))}</h1><p>${Life.stage(s)} · ${l.age} anos</p>
       <p class="reserve">${b.gold} ouro &nbsp;·&nbsp; ${b.food} comida &nbsp;·&nbsp; ${b.qi} Qi</p>
       <p>${Life.adult(s)?'Conquiste três cidades e alcance Alma nascente.':'Aos 12 anos, novas atividades. Aos 18, você assume a Casa.'}</p>
-      ${l.history.length?l.history.map(r=>`<article><small>${r.age} anos · ${r.day?'Dia '+r.day+' · ':''}${r.hour}h</small><h3>${escape(r.title)}</h3>${r.action?'<small>'+escape(r.action)+'</small>':''}${r.text?'<p>'+escape(r.text)+'</p>':''}${r.note?'<strong>'+escape(r.note)+'</strong>':''}</article>`).join(''):'<p>Suas escolhas ficarão registradas aqui.</p>'}
+      ${Life.adult(s)?'':'<details><summary>O que posso guardar?</summary><p>A prática rende recursos uma vez por dia por atividade. Você pode guardar até 400 de ouro, 180 de comida e 160 de Qi com a prática. Os prêmios dos encontros podem ultrapassar esses valores.</p></details>'}
+      ${l.history.length?l.history.map(r=>`<article><small>${r.age} anos · ${r.day?'Dia '+r.day+' · ':''}${Life.periods[r.period]||'Lembrança'}${r.rarity?' · '+Life.rarities[r.rarity]:''}</small><h3>${escape(r.title)}</h3>${r.action?'<small>'+escape(r.action)+'</small>':''}${r.text?'<p>'+escape(r.text)+'</p>':''}${r.note?'<strong>'+escape(r.note)+'</strong>':''}</article>`).join(''):'<p>Suas escolhas ficarão registradas aqui.</p>'}
       ${startButton('journey','Voltar ao dia')}</section>`;
   }
   function render(s,which='journey',running=false){
     const l=s.life,busy=l.event||l.result;
-    const home=which!=='journey'?'':`<div class="daily ${busy?'has-event':''}">
+    const home=which!=='journey'?'':`<div class="daily period-${l.period}">
        <section class="tree-stage" aria-label="Árvore da Casa">
         <div class="branch-scroll">${lineage(s)}</div>
-        <div class="treeHint">${busy?'Tempo pausado':l.task||l.fast?'Toque nos retratos para ver os vínculos':'<b class="available"></b>Toque para conversar com quem está livre'}</div>
+        <div class="treeHint">${busy?'Tempo pausado':Life.resting(s)?'A Casa descansa até a manhã':l.fast?'Toque nos retratos para ver os vínculos':'<b class="available"></b>Toque para conversar com quem está livre'}</div>
        </section>
-       <section class="agenda">${busy?question(s):timebar(s,running)+plans(s,running)}</section></div>`;
+       <section class="agenda">${timebar(s,running)+plans(s,running)}</section></div>`;
     return `<header class="rpg-head"><div class="brand">${icon('seal')}<strong>${escape(s.name)}</strong></div>
       <button class="heroBadge" data-action="skills">${Life.adult(s)?portrait(Jade.chief(s)):'<i class="avatar '+heroFace(s)+'"></i>'}<span>${escape(Life.hero(s))}<small>${l.age} anos</small></span></button>
       <button data-action="menu" aria-label="Menu">${icon('menu')}</button></header>
       <div id="book" class="book ${which==='journey'?'atHome':''}">${which==='skills'?skills(s):which==='memories'?memories(s):home}</div>
       <nav aria-label="Aventura">${tab('journey','Meu dia','tree',which==='journey')}${tab('skills','Habilidades','qi',which==='skills')}${tab('memories','Diário','journal',which==='memories')}${Life.adult(s)?tab('govern','Governar','home',false):''}</nav>`;
   }
-  globalThis.LifeView={render};
+  globalThis.LifeView={render,question};
 })();

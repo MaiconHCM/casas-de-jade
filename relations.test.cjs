@@ -9,33 +9,33 @@ require('./life.js');
 
 function dawn(){
   const s=Life.start('Jade-108');
-  Object.assign(s.life,{day:1,hour:8,event:null,task:null,result:null,bonds:{}});
+  Object.assign(s.life,{day:1,period:0,event:null,focus:null,fast:0,result:null,bonds:{}});
   return s;
 }
 const action=(s,id,key)=>Bonds.profile(s,id).actions.find(a=>a.key===key);
 const copy=s=>JSON.parse(JSON.stringify(s));
 
-test('consultar a árvore é puro e as ocupações liberam em horários diferentes',()=>{
+test('consultar a árvore é puro e as ocupações terminam em períodos diferentes',()=>{
   const s=dawn(),snapshot=copy(s);
   assert.equal(Bonds.profile(s,0).available,true);
   assert.equal(Bonds.profile(s,1).available,false);
   assert.equal(Bonds.profile(s,3).available,true);
-  assert.match(Bonds.profile(s,1).status,/14h/);
+  assert.match(Bonds.profile(s,1).status,/Volta à tarde/);
+  assert.match(Bonds.profile(s,4).status,/Volta ao meio-dia/);
   assert.equal(Bonds.interact(s,1,'talk'),null);
   assert.equal(Bonds.interact(s,0,'inválido'),null);
   assert.equal(Bonds.profile(s,-1),null);
   assert.equal(Bonds.profile(s,999),null);
   assert.deepEqual(copy(s),snapshot);
-  s.life.hour=14;
+  s.life.period=2;
   assert.ok(Bonds.profile(s,1).available);
   assert.equal(Bonds.profile(s,0).available,false);
-  s.life.hour=22;
-  for(const p of s.people)assert.equal(Bonds.interact(s,p.id,'talk'),null);
-  s.life.hour=6;
-  for(const k of ['task','event','result']){
-    s.life[k]={};
-    assert.equal(Bonds.interact(s,0,'talk'),null);
-    s.life[k]=null;
+  assert.match(Bonds.profile(s,0).status,/Volta ao pôr do sol/);
+  s.life.period=0;
+  for(const [key,value] of [['fast',6],['event','carpa'],['result',{}]]){
+    const busy=copy(s);
+    busy.life[key]=value;
+    assert.equal(Bonds.interact(busy,0,'talk'),null);
   }
   s.life.age=18;
   assert.equal(Bonds.profile(s,0),null);
@@ -43,12 +43,54 @@ test('consultar a árvore é puro e as ocupações liberam em horários diferent
   assert.equal(Bonds.interact(s,2,'talk'),null);
 });
 
+test('o foco pode continuar durante o dia e todos descansam à noite e na madrugada',()=>{
+  const s=dawn();
+  for(const period of [0,1,2,3,4,5]){
+    s.life.period=period;
+    const free=()=>s.people.filter(p=>Bonds.profile(s,p.id).available).map(p=>p.id);
+    const open=free();
+    assert.equal(open.length>0,period<4);
+    for(const focus of ['fish','build','cook','duel']){
+      const game=copy(s);
+      game.life.focus=focus;
+      assert.deepEqual(game.people.filter(p=>Bonds.profile(game,p.id).available).map(p=>p.id),open);
+      if(open.length){
+        assert.ok(Bonds.interact(game,open[0],'talk'));
+        assert.match(Bonds.profile(game,open[0]).status,/amanhã/);
+      }else{
+        for(const p of game.people){
+          const b=Bonds.profile(game,p.id);
+          assert.match(b.status,/Dormindo/);
+          assert.ok(b.actions.every(a=>a.reason));
+          assert.equal(Bonds.interact(game,p.id,'talk'),null);
+        }
+      }
+      assert.equal(game.life.period,period);
+      assert.equal(game.life.focus,focus);
+    }
+  }
+});
+
+test('a escala acompanha transferências da guarda e a cobrança de Qi',()=>{
+  const s=dawn();
+  for(const id of [2,3])Jade.find(s,id).guard=50;
+  assert.match(Bonds.profile(s,3).status,/De guarda · Volta ao meio-dia/);
+  assert.ok(Bonds.profile(s,2).available);
+  s.life.period=3;
+  assert.ok(Bonds.profile(s,3).available);
+  assert.match(Bonds.profile(s,2).status,/De guarda · Volta amanhã pela manhã/);
+  Jade.find(s,2).guard=0;
+  assert.ok(Bonds.profile(s,2).available);
+  Jade.find(s,2).mode='take';
+  assert.match(Bonds.profile(s,2).status,/Entregando Qi/);
+});
+
 test('uma conversa por dia e por membro, inclusive ao salvar e mudar de ano',()=>{
   const s=dawn();
   s.life.day=360;
   const first=action(s,2,'talk').label;
   const r=Bonds.interact(s,2,'talk');
-  assert.equal(s.life.hour,8);
+  assert.equal(s.life.period,0);
   assert.match(r.note,/\+6/);
   const back=copy(s);
   assert.equal(Bonds.profile(back,2).memory,r.text);
@@ -124,7 +166,7 @@ test('desafios podem iniciar rivalidade, desculpas conciliam e a opinião tem li
 
 test('as oito personalidades têm assuntos próprios e lembram a conversa anterior',()=>{
   const s=dawn();
-  s.life.hour=19;
+  s.life.period=3;
   const labels=new Set(),traits=new Set();
   for(let i=0;i<8;i++){
     s.people[1].face=i;

@@ -15,7 +15,7 @@
   ];
   // Os assuntos avançam com as conversas, mesmo com vários dias de intervalo.
   const topics = [
-    [['Falar de aprendizes','“Um deles me ensinou a pedir desculpas.”'],['Lembrar a primeira aula','“Falei por uma hora. Ninguém voltou no dia seguinte.”']],
+    [['Falar de aprendizes','“Um deles me ensinou a pedir desculpas.”'],['Lembrar a primeira aula','“Falei a manhã inteira. Ninguém voltou no dia seguinte.”']],
     [['Falar de vitórias','“Ganhei meu primeiro duelo sem tirar a espada da bainha.”'],['Comparar cicatrizes','“Esta aqui foi um gato. Não conte aos guardas.”']],
     [['Mostrar uma isca','“A truta do lago ignora tudo, menos pão de milho.”'],['Procurar a carpa azul','“Olhe ali, perto da ponte! Ah... era um sapato.”']],
     [['Planejar um banquete','“Se cada pessoa trouxer um ingrediente, teremos uma bela surpresa.”'],['Provar o caldo','“É a primeira vez que acerto o ponto sem a avó.”']],
@@ -36,23 +36,28 @@
   const signed = n => n>0 ? '+'+n : String(n);
   const opinion = (s,id) => s.life.bonds?.[id]?.opinion ?? (id===s.chief ? 10 : 0);
 
-  // Esta consulta também é usada para desenhar a árvore. Não cria registros
-  // nem consome sorteios. A ocupação acompanha as funções recebidas na Casa.
+  // Início inclusivo e fim exclusivo. Os turnos da guarda se alternam.
+  function duty(s,p) {
+    if(p.id===s.chief)return [1,3,'No conselho'];
+    if(p.guard>0)return p.id%2 ? [0,1,'De guarda'] : [2,4,'De guarda'];
+    if(s.lands.some(v=>v.manager===p.id))return [0,2,'Em serviço'];
+    if(p.mode==='guide')return [0,1,'Em aula'];
+    if(p.mode==='take')return [3,4,'Entregando Qi'];
+    return p.id%2 ? [2,3,'Em treino'] : [1,2,'Em meditação'];
+  }
+  // Usada também para desenhar a árvore. Consultar é gratuito e não altera
+  // os sorteios. Uma conversa pode ocupar o lugar da prática de um período.
   function availability(s,p,r) {
-    const l=s.life,h=l.hour;
+    const l=s.life;
     if(s.gameOver)return 'A campanha terminou';
     if(l.event||l.result)return 'Conclua o encontro';
     if(l.fast)return 'Encerre o avanço dos dias';
-    if(l.task)return 'Termine sua atividade';
-    if(r.last===stamp(l))return 'Vocês já conversaram hoje';
-    if(h<6||h>=22)return 'Dormindo até as 6h';
-    const land=s.lands.find(v=>v.manager===p.id);
-    const [start,end,job]=p.id===s.chief ? [9,16,'No conselho']
-      : p.guard>0 ? [6,12,'De guarda']
-      : land ? [8,14,'Em serviço']
-      : p.mode==='guide' ? [7,11,'Em aula']
-      : p.id%2 ? [13,18,'Em treino'] : [10,15,'Em meditação'];
-    if(h>=start&&h<end)return job+' até '+end+'h';
+    const [start,end,job]=duty(s,p);
+    const freeAt=['pela manhã','ao meio-dia','à tarde','ao pôr do sol'];
+    const tomorrow='amanhã '+freeAt[start===0?end:0];
+    if(l.period>=4)return 'Dormindo · Volta '+tomorrow;
+    if(r.last===stamp(l))return 'Conversem de novo '+tomorrow;
+    if(l.period>=start&&l.period<end)return job+' · Volta '+(end===4?tomorrow:freeAt[end]);
     return '';
   }
 

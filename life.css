@@ -23,17 +23,17 @@
 #adventure h1{margin:10px 0 0;color:#173e32;font:700 clamp(28px,3vw,40px)/1.07 var(--serif);letter-spacing:-.02em;overflow-wrap:anywhere}
 #adventure p{font:18px/1.5 var(--serif);color:#413b2d;margin:13px 0 0;max-width:56ch}
 .decisions{display:grid;gap:11px;margin-top:24px}
-#adventure .decision{background:var(--tint);justify-content:flex-start;text-align:left;border:1px solid #c0a370;border-radius:9px;padding:12px 14px;gap:13px;min-height:69px;box-shadow:0 2px 0 #9d7b4122}
+#encounter .decision{background:var(--tint);justify-content:flex-start;text-align:left;border:1px solid #c0a370;border-radius:9px;padding:12px 14px;gap:13px;min-height:69px;box-shadow:0 2px 0 #9d7b4122}
 .token{display:grid;place-items:center;border-radius:50%;height:41px;width:41px;flex-shrink:0;color:var(--jade);background:#e1ecde}
 .decision-main{flex:1;min-width:0}
-#adventure .decision strong,.skill strong{display:block;color:var(--jade);font:700 17px/1.26 var(--serif)}
+#encounter .decision strong,.skill strong{display:block;color:var(--jade);font:700 17px/1.26 var(--serif)}
 .decision-main span,.skill-body span{font:500 14px/1.35 var(--sans);display:block;color:var(--quiet);margin-top:3px}
-#adventure .rare:not(:disabled){border-color:#ae7420;background:#fff1c6}
-#adventure .rare .token{background:#f5dfaa;color:#835618}
-#adventure .decision:disabled{opacity:1;background:#efe8d8;border:1px dashed #ac9a74;box-shadow:none}
-#adventure .decision:disabled strong,.decision:disabled .token{color:#665e4e}
-#adventure .decision:disabled .token{background:#e4dbc6}
-#adventure .advance{background:linear-gradient(#246953,#104a3f);color:white;min-height:52px;width:100%;border-radius:7px;box-shadow:inset 0 0 0 3px #185741,inset 0 0 0 4px #e8d291;margin-top:22px;font:bold 19px var(--serif)}
+#encounter .rare:not(:disabled){border-color:#ae7420;background:#fff1c6}
+#encounter .rare .token{background:#f5dfaa;color:#835618}
+#encounter .decision:disabled{opacity:1;background:#efe8d8;border:1px dashed #ac9a74;box-shadow:none}
+#encounter .decision:disabled strong,.decision:disabled .token{color:#665e4e}
+#encounter .decision:disabled .token{background:#e4dbc6}
+:is(#adventure,#encounter) .advance{background:linear-gradient(#246953,#104a3f);color:white;min-height:52px;width:100%;border-radius:7px;box-shadow:inset 0 0 0 3px #185741,inset 0 0 0 4px #e8d291;margin-top:22px;font:bold 19px var(--serif)}
 #adventure .hint{font:14px/1.4 var(--sans);color:var(--quiet)}
 .sheet{max-width:720px;border-radius:10px;overflow-wrap:anywhere}
 .sheet .reserve{border-block:1px solid var(--rule);padding:14px 0;color:var(--jade)}
@@ -47,7 +47,7 @@
 .skill progress{display:block;width:100%;height:7px;grid-column:1/-1;accent-color:#146045}
 #adventure .skill button{border:1px solid var(--rule);background:var(--tint);font-weight:bold;color:#165344}
 summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:bold}
-@media(hover:hover){#adventure button:not(:disabled):hover{background-color:#dcece0}#adventure .decision:not(:disabled):hover{border-color:#19634e;box-shadow:inset 3px 0 #19634e}#adventure .advance:hover{filter:brightness(1.09)}}
+@media(hover:hover){#adventure button:not(:disabled):hover{background-color:#dcece0}#encounter .decision:not(:disabled):hover{border-color:#19634e;box-shadow:inset 3px 0 #19634e}:is(#adventure,#encounter) .advance:hover{filter:brightness(1.09)}}
 @media(max-width:820px) and (min-height:601px),(max-width:599px){
  .rpg-head{gap:8px;min-height:56px;padding:0 10px 0 17px}
  .brand{font-size:22px;gap:8px}
@@ -59,9 +59,9 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  #adventure h1{font-size:clamp(26px,7.3vw,34px);margin-top:7px}
  #adventure p{font-size:18px;line-height:1.35;margin-top:9px}
  .decisions{margin-top:18px;gap:9px}
- #adventure .decision{padding:9px 11px;min-height:64px;gap:10px}
+ #encounter .decision{padding:9px 11px;min-height:64px;gap:10px}
  .token{height:36px;width:36px}
- #adventure .decision strong{font-size:17px}
+ #encounter .decision strong{font-size:17px}
  #adventure nav{gap:0;padding:0 5px;justify-content:space-evenly;height:66px}
  #adventure nav button{flex:1;min-width:0;padding:4px;gap:3px;flex-direction:column;font-size:14px}
  #adventure nav button[aria-current]::after{width:55%;left:22.5%}
@@ -70,13 +70,13 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
 @media(max-width:599px) and (max-height:755px){
  .rpg-head{min-height:49px}#adventure nav{height:58px}
  .decisions{gap:7px;margin-top:14px}
- #adventure p{font-size:17px}#adventure .decision{min-height:59px;padding-block:7px}
+ #adventure p{font-size:17px}#encounter .decision{min-height:59px;padding-block:7px}
  .avatar{width:48px}
 }
 @media(max-width:370px){
  .token{width:31px;height:31px}
- #adventure .decision{gap:8px;padding-inline:9px}
- #adventure .decision strong{font-size:16px}
+ #encounter .decision{gap:8px;padding-inline:9px}
+ #encounter .decision strong{font-size:16px}
  #adventure nav button{font-size:13px}
  .brand{font-size:20px}
 }
@@ -90,7 +90,7 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  #adventure h1{font-size:26px;margin-top:5px}
  #adventure p{font-size:17px;line-height:1.25;margin-top:7px}
  .decisions{margin-top:12px;gap:7px}
- #adventure .decision{min-height:53px;padding:6px 12px}
+ #encounter .decision{min-height:53px;padding:6px 12px}
  #adventure .token{height:34px;width:34px}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -99,8 +99,8 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
 }
 @media (min-width:520px) and (max-height:600px){
  #adventure nav button{flex-direction:row;font-size:14px;min-width:auto;gap:6px}
- #adventure .decision strong{font-size:16px}
- #adventure .decision{padding-block:4px;min-height:48px}
+ #encounter .decision strong{font-size:16px}
+ #encounter .decision{padding-block:4px;min-height:48px}
  .decision-main span{margin-top:1px;font-size:13px}
  .decisions{gap:5px;margin-top:8px}
  #adventure p{margin-top:4px}
@@ -142,8 +142,8 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
 .treeHint{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff7dfed;border:1px solid #b28a55b5;padding:8px 14px;border-radius:30px;font:500 14px/1.3 var(--sans);color:#4b402f;max-width:100%}
 .treeHint .available{height:10px;width:10px;border-width:1px;flex-shrink:0}
 .agenda{min-width:0;border:1px solid #ad874a;outline:1px solid #c5a56b;outline-offset:-6px;border-radius:13px;box-shadow:0 6px 24px #4935162b;background:linear-gradient(142deg,#fffcf2fa,#f9edcff7);padding:clamp(22px,2.25vw,40px);width:100%;margin:auto}
-.today,.now,.tempo,.shortcuts,.taskButtons,.stamp{display:flex;align-items:center}
-.today{justify-content:space-between;border-bottom:1px solid #c8ab78;padding-bottom:16px}
+.today,.now,.tempo,.shortcuts,.stamp{display:flex;align-items:center}
+.today{justify-content:space-between;padding-bottom:12px}
 .now{gap:10px;color:#163f34}
 #adventure .now .ico{width:30px;height:30px;color:#af6d25}
 .now strong{font:700 26px/1 var(--serif);font-variant-numeric:tabular-nums}
@@ -155,7 +155,7 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
 #adventure .tempo .ico{width:20px;height:20px;fill:currentColor}
 #adventure .agenda h1{font-size:clamp(25px,2.05vw,34px);line-height:1.1;margin:20px 0 16px}
 .tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#adventure .activity{position:relative;padding:0;isolation:isolate;border:1px solid #a17d41;box-shadow:0 2px 3px #54321926;border-radius:9px;overflow:hidden;align-items:end;min-height:clamp(109px,15vh,156px);background:#213a2b}
+#adventure .activity{position:relative;padding:0;isolation:isolate;border:1px solid #a17d41;box-shadow:0 2px 3px #54321926;border-radius:9px;overflow:hidden;align-items:end;min-height:clamp(102px,14.5vh,154px);background:#213a2b}
 .illustration{display:block;position:relative;isolation:isolate;overflow:hidden;min-height:118px;border-radius:8px}
 .illustration::before{content:'';position:absolute;inset:0;z-index:-1;background-image:url('assets/cenas.webp');background-size:204% 306%;background-position:var(--x) var(--y)}
 .activity .illustration{position:absolute;inset:0;min-height:0;z-index:-2}
@@ -164,22 +164,14 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
 .taskLabel strong{font-size:19px;color:#fff8dd}
 .taskLabel small{color:#fff8dd;margin-left:auto;font:500 14px var(--sans);white-space:nowrap}
 #adventure .taskLabel .ico{width:21px;height:21px}
-#adventure .shortcuts button,#adventure .taskButtons button,#adventure .sleep{flex:1;gap:7px;padding:8px 5px;border:1px solid #bfa26e;border-radius:7px;background:#fff9eb;font:600 15px var(--sans);color:#165444}
-#adventure .sleep{width:100%;margin-top:10px}
+#adventure .shortcuts button{flex:1;gap:7px;padding:8px 5px;border:1px solid #bfa26e;border-radius:7px;background:#fff9eb;font:600 15px var(--sans);color:#165444}
 #adventure .shortcuts .ico{width:20px;height:20px}
-.shortcuts,.taskButtons{gap:11px;margin-top:14px}
-.recent,.reward,.doing>span,.stamp{font:500 14px/1.45 var(--sans);color:#61523a}
+.shortcuts{gap:11px;margin-top:14px}
+.recent,.reward,.stamp{font:500 14px/1.45 var(--sans);color:#61523a}
 .recent{text-align:center;margin-top:13px}
 .stamp{gap:12px;color:#735225;margin:12px 0 4px}
 .stamp .portrait{width:42px}
-#adventure .encounter h1{margin:10px 0}
-#adventure .encounter p{font-size:18px;line-height:1.38;margin-top:8px}
 .reward{border-block:1px solid #c4aa7f66;margin-top:18px;padding:12px 0;color:#125746;font-weight:700}
-.encounter .illustration{height:clamp(110px,18vh,190px)}
-.doing{padding-top:16px}
-.doing .illustration{height:clamp(145px,21vh,275px)}
-.doing progress{display:block;width:100%;height:11px;accent-color:var(--jade);margin:12px auto}
-#adventure .doing h1{margin:14px 0 5px}
 .sheet article strong{display:block;color:#145441;font:500 14px var(--sans);margin-top:6px}
 #dialog .conversation{display:grid;text-align:left;width:100%;border-radius:8px;gap:3px;margin:8px auto;padding:10px 13px}
 #dialog .conversation strong{color:#154f43;font-size:17px}
@@ -189,7 +181,7 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
 @media(hover:hover){
  #adventure .activity:not(:disabled):hover{box-shadow:0 0 0 2px #16664d;filter:brightness(1.08)}
  #adventure .kin:hover .rim{transform:scale(1.07)}
- #adventure .shortcuts button:hover,#adventure .taskButtons button:hover{background:#dfefe0}
+ #adventure .shortcuts button:hover{background:#dfefe0}
 }
 @media(min-width:821px) and (max-width:1100px){
  .daily{padding:15px;gap:12px;grid-template-columns:minmax(0,1fr) 386px}
@@ -221,21 +213,14 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  .now{gap:6px}#adventure .now .ico{width:24px;height:24px}
  #adventure .agenda h1{font-size:23px;margin:12px 0 10px}
  .tasks,.shortcuts{gap:9px}
- #adventure .activity{min-height:clamp(80px,11.9dvh,142px)}
+ #adventure .activity{min-height:clamp(76px,10.8dvh,136px)}
  .taskLabel{padding:8px;gap:4px}
  .taskLabel strong{font-size:17px}.taskLabel small{font-size:13px}
  #adventure .taskLabel .ico{width:18px;height:18px}
- #adventure .shortcuts button,#adventure .taskButtons button{font-size:14px;gap:5px}
- .shortcuts,.taskButtons{margin-top:10px}
+ #adventure .shortcuts button{font-size:14px;gap:5px}
+ .shortcuts{margin-top:10px}
  .recent{margin-top:7px;font-size:13px}
- .doing{padding-top:12px}
- .doing .illustration{height:clamp(105px,17vh,200px)}
  .illustration::before{background-size:205% auto}
- .encounter .illustration{height:clamp(104px,16vh,165px)}
- .encounter .decisions{margin-top:12px}
- .encounter .stamp{margin:10px 0 0}
- .encounter{padding-bottom:5px}
- .has-event .roots{height:calc(var(--rows) * (var(--ring) + 31px))}
 }
 @media(max-height:755px) and (max-width:519px){
  .tree-stage{padding:0 0 5px;gap:1px;--ring:clamp(43px,7.1dvh,53px)}
@@ -243,7 +228,7 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  .treeHint{font-size:12px;padding-block:3px}
  #adventure .agenda h1{font-size:21px;margin:8px 0}
  .agenda{padding-block:7px 9px}.today{padding-bottom:6px}
- #adventure .activity{min-height:clamp(72px,11.7dvh,88px)}
+ #adventure .activity{min-height:clamp(69px,10.7dvh,83px)}
  .shortcuts{margin-top:8px}
 }
 @media(max-width:360px){
@@ -264,11 +249,10 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  .taskLabel{padding:7px}.taskLabel strong{font-size:16px}.taskLabel small{font-size:13px}
  .today{padding-bottom:4px}
  #adventure .agenda h1{font-size:22px;margin:7px 0}
- #adventure .activity{min-height:clamp(58px,17dvh,91px)}
+ #adventure .activity{min-height:clamp(55px,16dvh,87px)}
  .tasks,.shortcuts{gap:7px}
  .shortcuts{margin-top:7px}
  #adventure .taskLabel .ico{display:none}
- .doing .illustration,.encounter .illustration{min-height:90px;height:90px}
  #adventure nav{padding-inline:0}
 }
 
@@ -301,25 +285,13 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  #adventure .shortcuts button{min-height:38px}
 }
 @media(max-width:820px) and (min-height:601px),(max-width:519px){
- .has-event .roots{height:calc(var(--rows) * (var(--ring) + 29px))}
- .has-event .tree-stage{padding-top:3px}
  #adventure .today .tempo button{line-height:1}
  .tree-stage .branch-scroll{flex-shrink:0}
  .treeHint{margin-inline:auto}
 }
 
-/* A tela de escolhas mantém o contexto da árvore mesmo em navegadores baixos. */
 @media(max-width:820px) and (min-height:601px),(max-width:519px){
  .tree-stage{padding-top:7px}
- .has-event .tree-stage{--ring:clamp(41px,min(12vw,6.1dvh),65px);padding-top:8px;padding-bottom:5px}
- .has-event .treeHint{display:none}
- .has-event .encounter .illustration{height:clamp(64px,11.6dvh,130px);min-height:0}
- .has-event .encounter .stamp{margin-top:8px;line-height:1.2}
- .has-event .encounter .stamp .portrait{width:34px}
- #adventure .has-event .encounter h1{margin:8px 0 6px}
- .has-event .decision-main span{margin-top:1px}
- .has-event .encounter .decisions{gap:6px}
- #adventure .has-event .encounter .decision{padding-block:7px;min-height:54px}
  #adventure .tasks:has(.activity:nth-child(5)) .activity{min-height:clamp(60px,8.5dvh,86px)}
  .tasks:has(.activity:nth-child(5)) .activity::before{background:linear-gradient(transparent 10%,#10291ed9 81%,#11241efc)}
 }
@@ -327,13 +299,12 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  .tree-stage{padding-top:6px;--ring:clamp(40px,6.5dvh,46px)}
  .treeHint{font-size:12px;margin-top:2px;padding-block:2px}
  #adventure .agenda h1{font-size:20px;margin:6px 0}
- #adventure .activity{min-height:clamp(59px,9.8dvh,69px)}
+ #adventure .activity{min-height:clamp(54px,9.35dvh,66px)}
  .tasks,.shortcuts{gap:6px}
  .shortcuts{margin-top:6px}
  .tree-stage .roots{height:max(calc(var(--rows) * (var(--ring) + 25px)),31dvh)}
  .taskLabel{padding-block:6px}
  .activity::before{background:linear-gradient(transparent 10%,#10291ee6 83%,#11241efc)}
- .has-event .encounter .illustration{display:none}
 }
 @media(max-height:358px) and (min-width:520px){
  #adventure .now strong{font-size:18px}
@@ -343,4 +314,147 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  .tasks,.shortcuts{gap:5px}
  .shortcuts{margin-top:4px}
  #adventure .activity{min-height:45px}
+}
+
+/* Luz do vale, ritmo do dia e atividade escolhida */
+#adventure{--sky:transparent;--light:#ab6921}
+#adventure[data-period="0"]{--sky:#ffcc6a17}
+#adventure[data-period="1"]{--sky:#fffcdd26}
+#adventure[data-period="2"]{--sky:#ffad570f}
+#adventure[data-period="3"]{--sky:#bd491c44;--light:#b04a22}
+#adventure[data-period="4"]{--sky:#101c48b0;--light:#34487c}
+#adventure[data-period="5"]{--sky:#3b3d677f;--light:#575078}
+#book.atHome{background:var(--sky);transition:background-color .55s}
+#book .now .ico{color:var(--light)}
+#book .now strong{white-space:nowrap;font-size:clamp(21px,1.75vw,25px)}
+.dayStrip{display:flex;gap:4px}
+.dayStrip i{flex:1;height:4px;background:#e3d3b4;border-radius:4px}
+.dayStrip i:nth-last-child(-n+2){background:#c1c6c7}
+.dayStrip i.past{background:#c19f58}
+.dayStrip i.current{background:var(--light);box-shadow:0 0 0 1px var(--light)}
+.focusHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.focusHead small{color:#685435;font:500 14px/1.14 var(--sans);text-align:right}
+#book .agenda .focusHead h1{font-size:clamp(22px,1.9vw,28px);margin:16px 0}
+#book .activity[aria-pressed=true]{box-shadow:0 0 0 3px #166042,0 3px 7px #13463642;border-color:#f7e6a3}
+#book .activity[aria-pressed=true]::before{background:linear-gradient(transparent 10%,#10523729 25%,#073e2fea 83%,#053e27)}
+.chosen{position:absolute;right:6px;top:6px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#125442;border:1.5px solid #fff5c9;color:#fff9df;box-shadow:0 1px 4px #271a0b4d}
+#book .chosen .ico{width:18px;height:18px;stroke-width:3}
+#book .shortcuts button{white-space:nowrap;font-size:14px;gap:5px}
+#book .shortcuts button[data-action=cancelTask]{color:#873d2c}
+#book .shortcuts:has(:nth-child(3)) button{padding-inline:5px;flex:1 0 auto}
+#book .shortcuts:has(:nth-child(3)) .ico{display:none}
+.recent{min-height:1.5em;line-height:1.3}
+:is(.period-4,.period-5) .roots>svg{stroke:#efdba7;filter:drop-shadow(0 1px 2px #162241)}
+:is(.period-4,.period-5) .tasks .illustration{filter:saturate(.8) brightness(.75)}
+@media(max-width:820px) and (min-height:601px),(max-width:519px){
+ .tree-stage{background:linear-gradient(var(--sky),var(--sky)),url('assets/vale.webp') center/cover}
+ #book .agenda .focusHead h1{font-size:21px;margin:11px 0}
+ .focusHead small{font-size:13px}
+ .chosen{top:4px;right:4px;width:22px;height:22px}
+ #book .chosen .ico{width:16px;height:16px}
+ .today{padding-bottom:7px}
+ .dayStrip i{height:3px}
+ #book .taskLabel small{font-size:12px}
+ #book .now strong{font-size:20px}
+ .now small{white-space:nowrap}
+}
+@media(max-width:395px),(min-width:520px) and (max-height:600px){
+ #book .now strong{font-size:18px}
+ #book .now .ico{width:20px;height:20px}
+ #book .shortcuts:has(:nth-child(3)) button{font-size:13px;padding-inline:3px}
+ #book .shortcuts:has(:nth-child(3)){gap:5px}
+ #book .agenda .focusHead h1{font-size:19px;margin:9px 0}
+ #book .taskLabel small{font-size:12px}
+ #book .taskLabel{padding-inline:6px}
+ #book .now small{font-size:12px;white-space:nowrap}
+ .focusHead small{font-size:12px}
+ #book .tempo button,#book .tempo button:first-child{min-width:40px}
+}
+@media(max-width:360px),(min-width:520px) and (max-height:600px){
+ #book .now .ico{display:none}
+ #book .taskLabel strong{font-size:16px}
+ #book .taskLabel small{font-size:12px}
+ #book .tempo button,#book .tempo button:first-child{min-width:36px}
+ .recent{font-size:12px}
+ .chosen{width:20px;height:20px;right:4px;top:3px}
+}
+@media(max-height:600px){
+ #book .agenda .focusHead h1{margin:6px 0}
+ #book .agenda .recent{display:none}
+ #book .agenda .today{padding-bottom:4px}
+ #book .shortcuts button{font-size:13px}
+ .dayStrip i{height:2px}
+}
+@media(max-width:340px),(min-width:520px) and (max-width:640px) and (max-height:600px){
+ #book .agenda .focusHead h1{font-size:17px}
+ #book .focusHead small{max-width:40%}
+ #book .shortcuts:has(:nth-child(3)) button{font-size:12px}
+ #book .now strong{font-size:17px}
+ #book .taskLabel{padding-inline:5px}
+}
+@media(min-width:520px) and (max-height:358px){
+ #book .agenda .focusHead h1{font-size:17px;margin:4px 0}
+ #book .shortcuts button{min-height:36px}
+}
+
+/* Encontros e conversas no centro da janela, com rolagem interna. */
+#encounter{--tint:#fffbf1;--quiet:#625236;--jade:#145744;position:fixed;inset:0;margin:auto;width:min(510px,calc(100vw - 24px));max-width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 16px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 28px);padding:0;border-radius:16px;overflow:auto;overscroll-behavior:contain;box-shadow:0 20px 75px #18160ba6,0 0 0 3px #d5b275;border:2px solid #fff4d1;background:linear-gradient(140deg,#fffbee,#f8edcf)}
+#encounter::backdrop{background:#111d22a6;backdrop-filter:blur(3px)}
+#encounter .ico{width:23px;height:23px;flex:none}
+#encounter .illustration{height:clamp(105px,21dvh,185px);min-height:0;border-radius:0;border-bottom:1px solid #a17739;display:flex;align-items:end;padding:13px 20px}
+#encounter .illustration::before{background-size:205% auto}
+#encounter .illustration::after{position:absolute;inset:0;content:"";z-index:-1;background:linear-gradient(transparent 50%,#21190ea6)}
+#encounter .classTag{background:#215847;color:#fff8de;display:inline-flex;gap:7px;align-items:center;font:600 14px/1 var(--sans);border-radius:20px;padding:6px 12px;border:1px solid #fff3cdcc;box-shadow:0 2px 5px #20100640}
+#encounter .classTag.uncommon{background:#314e75}
+#encounter .classTag.rare{background:#ffdfa0;border-color:#fff6c9;color:#673708}
+#encounter .classTag .ico{width:18px;height:18px}
+#encounter .eventBody{padding:19px 24px 24px}
+#encounter h1{font:700 30px/1.1 var(--serif);color:#183e33;margin:10px 0 8px;outline:none}
+#encounter .stamp{margin:0;gap:10px;font:500 14px/1.2 var(--sans)}
+#encounter .stamp .portrait{width:38px;box-shadow:0 0 0 2px #bc9454}
+#encounter p{font:18px/1.4 var(--serif);color:#362f21;margin:0}
+#encounter .decisions{margin-top:18px;gap:9px}
+#encounter .decision{display:flex;align-items:center;width:100%;gap:11px;min-height:57px;padding:10px 12px}
+#encounter button:focus-visible{outline-offset:1px}
+#encounter .after{display:flex;align-items:center;gap:12px;margin-top:20px}
+#encounter .after button{flex:1;margin:0;border-radius:7px;min-height:48px;padding:7px 10px;font-size:17px}
+#encounter .after button[data-action=stay]{font-size:16px}
+@media(max-width:520px),(max-height:690px){
+ #encounter .eventBody{padding:15px 16px 17px}
+ #encounter h1{font-size:25px;margin:8px 0}
+ #encounter .decisions{gap:7px;margin-top:14px}
+ #encounter .decision{min-height:53px;padding:8px 10px}
+ #encounter .decision strong{font-size:16px}
+ #encounter .illustration{height:clamp(86px,17dvh,145px);padding:10px 13px}
+ #encounter .after{gap:8px;margin-top:14px}
+ #encounter .after button{font-size:16px;padding-inline:5px}
+ #encounter .after button[data-action=stay]{font-size:15px}
+ #encounter .stamp .portrait{width:33px}
+ #encounter p{font-size:17px;line-height:1.33}
+}
+@media(max-height:660px){
+ #encounter .illustration{height:73px}
+ #encounter .eventBody{padding:12px 14px 15px}
+ #encounter .decision{padding:6px 8px;min-height:49px}
+ #encounter .token{width:32px;height:32px}
+ #encounter h1{font-size:22px}
+ #encounter .decision-main span{font-size:13px}
+ #encounter .decisions{margin-top:11px;gap:6px}
+}
+@media(min-width:540px) and (max-height:510px){
+ #encounter{width:min(735px,calc(100vw - 28px))}
+ #encounter .encounter:has(.illustration){display:grid;grid-template-columns:minmax(130px,33%) 1fr}
+ #encounter .encounter .illustration{height:100%;min-height:185px;border:0;padding:10px}
+ #encounter .illustration::before{background-size:205% 307%}
+ #encounter .stamp{font-size:13px}
+ #encounter .stamp .portrait{width:28px}
+ #encounter .eventBody{padding:10px 14px}
+ #encounter .classTag{font-size:13px;padding:6px 9px}
+ #encounter h1{margin:5px 0}
+ #encounter .decision{padding-block:5px;min-height:44px}
+ #encounter p{font-size:16px;line-height:1.2}
+}
+@media(prefers-reduced-motion:no-preference){
+ #encounter[open]{animation:appear .19s ease-out}
+ @keyframes appear{from{opacity:.2;transform:scale(.975)}to{opacity:1;transform:scale(1)}}
 }

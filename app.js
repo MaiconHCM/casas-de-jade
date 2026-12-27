@@ -2,7 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id),game=$('game'),board=$('board'),ctx=board.getContext('2d'),
     controls=$('controls'),page=$('page'),dialog=$('dialog'),toast=$('toast');
-  const adventure=$('adventure');
+  const adventure=$('adventure'),encounter=$('encounter');
   const art={}, key='jade-rpg-v2', esc=t=>String(t).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
   const num=v=>Number(v).toLocaleString('pt-BR'), delta=n=>(n>0?'+':'')+num(n);
   const defaults=()=>({person:0,tab:0,city:0,speed:1,running:false,zoom:1,dx:0,dy:0,phase:0});
@@ -54,7 +54,7 @@
     noticeTimer=setTimeout(()=>toast.hidden=true,3200);
   }
   function resetView(){u.zoom=1;u.dx=u.dy=0}
-  function pause(){clearInterval(timer);u.running=false}
+  function pause(){clearInterval(timer);clearTimeout(timer);u.running=false}
   function autoplay(){
     pause();
     if(s.gameOver)return;
@@ -73,47 +73,58 @@
     }
     while(a.childNodes.length>b.childNodes.length)a.lastChild.remove();
   }
+  function schedule(){
+    const l=s.life;
+    timer=setTimeout(clockPulse,l.fast?180:(Life.resting(s)?1500:4000)/l.speed);
+  }
   function clockPulse(mode){
-    if(!reading()||document.hidden||dialog.open||s.life.event||s.life.result){pause();render();return}
-    const was=s.won,head=s.chief,l=s.life;
-    const fast=!!l.fast,doing=!!l.task;
-    const count=mode==='one'?1:mode==='finish'?l.task.left:fast?Math.max(1,Math.round(24*l.speed)):1;
+    if(!reading()||document.hidden||dialog.open||encounter.open||s.life.event||s.life.result){pause();render();return}
+    const was=s.won,head=s.chief,l=s.life,fast=!!l.fast;
+    const count=mode==='one'||!fast?1:Math.max(1,Math.round(Life.periods.length*l.speed));
     for(let i=0;i<count;i++){
-      if(!Life.tick(s)||s.gameOver||l.event||l.result||(doing&&!l.task)||(fast&&!l.fast)||s.chief!==head||s.won!==was){
+      if(!Life.tick(s)||s.gameOver||l.event||l.result||(fast&&!l.fast)||s.chief!==head||s.won!==was){
+        u.resume=!!(u.running&&l.event&&(!fast||l.fast)&&head===s.chief);
         pause();break;
       }
     }
-    if(!l.fast)delete l.fastTotal;
     complete(was,head);
-    if(l.event){toast.hidden=true;reveal()}
-    else if(doing&&!l.task&&l.last?.note&&$('book')?.scrollHeight>$('book').clientHeight+8){
-      message(l.last.note);
-    }
+    if(u.running)schedule();
   }
   function roll(){
     pause();
-    if(!reading()||document.hidden||dialog.open||s.life.event||s.life.result)return;
+    if(!reading()||document.hidden||dialog.open||encounter.open||s.life.event||s.life.result)return;
     u.running=true;
-    timer=setInterval(clockPulse,s.life.fast?170:3000/s.life.speed);
-    render();
+    schedule();render();
   }
-  function reveal(){
-    const box=$('book'),story=box?.querySelector('.encounter');
-    if(!box||!story)return;
-    box.scrollTop=0;
-    if(story.getBoundingClientRect().bottom>box.getBoundingClientRect().bottom)
-      box.scrollTop=Math.max(0,Math.min(story.getBoundingClientRect().top-box.getBoundingClientRect().top,story.getBoundingClientRect().bottom-box.getBoundingClientRect().bottom+12));
+  // O diálogo vive fora da área rolável do jogo e bloqueia o fundo até a resposta.
+  function showEncounter(){
+    const l=s.life;
+    if(!reading()||(!l.event&&!l.result)){
+      if(encounter.open)encounter.close();
+      return;
+    }
+    pause();toast.hidden=true;
+    const html=LifeView.question(s,u.resume);
+    if(encounter.open&&encounter._html===html)return;
+    encounter.innerHTML=encounter._html=html;
+    if(!encounter.open)encounter.showModal();
+    $('eventTitle').focus({preventScroll:true});
+    encounter.scrollTop=0;
   }
+  encounter.addEventListener('cancel',e=>{
+    e.preventDefault();
+    if(s.life?.result)execute('stay');
+  });
   function contact(id){
     const b=Bonds.profile(s,id),p=Jade.find(s,id);
     if(!b)return;
-    u.contact=id;
+    u.contact=id;u.contactResume=u.running;
     const rows=b.available?b.actions.map(x=>
       `<button class="conversation" data-action="talk" data-id="${esc(x.key)}" ${x.reason?'disabled':''}>
         <strong>${esc(x.label)}</strong><small>${esc(x.reason||x.hint)}</small></button>`).join(''):'';
     modal(p.name,`<div class="member">${face(p,true)}<div><strong>${esc(b.bond)} · ${delta(b.opinion)}</strong>
       <small>${p.age} anos · ${esc(b.trait)}<br>${p.id===s.chief?'Chefia da Casa':Jade.levels[p.level]}</small></div></div>
-      <h3>${esc(b.status)}${b.available?' · 1 h':''}</h3>
+      <h3>${esc(b.status)}${b.available?' · 1 período':''}</h3>
       ${b.memory?'<p class="recall">'+esc(b.memory)+'</p>':''}
       ${rows}${b.available?'':'<small>As opções aparecem quando vocês dois estão livres.</small>'}
       <details><summary>Como funciona a opinião?</summary><p>Uma conversa por pessoa a cada dia. Com +30 de opinião, nasce uma amizade. Abaixo de −24, uma rivalidade. Esses vínculos afetam a lealdade e podem gerar encontros.</p></details>`);
@@ -210,13 +221,14 @@
     adventure.hidden=!story;board.hidden=controls.hidden=story;
     if(story){
       page.hidden=true;
+      adventure.dataset.period=s.life.period;
       const html=LifeView.render(s,u.chapter||'journey',u.running);
       if(!reset&&adventure.firstChild){
         const tree=adventure.cloneNode(false);tree.innerHTML=html;sync(adventure,tree);
       }else adventure.innerHTML=html;
-      return;
+      showEncounter();return;
     }
-    adventure.innerHTML='';
+    adventure.innerHTML='';showEncounter();
     draw();page.hidden=u.tab===0||s.gameOver;
     if(!page.hidden){
       const y=reset?0:page.scrollTop;
@@ -251,7 +263,8 @@
       const l=s.life;
       modal(s.name,`<p>${esc(Life.hero(s))} · ${l.age} anos · ${Life.time(s)}</p>
         <p>${Life.day(s)} · 360 dias por ano</p>
-        <p>Escolha uma atividade para começar. O relógio para quando ela termina ou surge um encontro. Use − e + para mudar a velocidade.</p>
+        <p>Toque numa atividade para manter o foco. Ele se repete até você trocar ou tirar. Use − e + para mudar o ritmo.</p>
+        <p>Pratique de manhã, ao meio-dia, à tarde e ao pôr do sol. À noite e de madrugada, o descanso é automático.</p>
         <p>O ponto verde indica quem pode conversar. ${Life.adult(s)?'Em Governar, administre a Casa. A economia muda a cada 90 dias.':'Aos 12, novas atividades. Aos 18, você assume a Casa.'}</p>
         <small>${storage?'Salvo neste navegador':'Salvamento indisponível'} · ${esc(s.seed)}</small>
         ${button('close','Continuar','','primary full')}
@@ -295,6 +308,7 @@
     Jade.turn(s);complete(prev,old);
   }
   function execute(a,id=''){
+    if(encounter.open&&!['choose','continue','stay'].includes(a))return;
     const n=Number(id),was=s.won,head=s.chief;
     let result;
     if(a==='v1'){
@@ -306,7 +320,7 @@
       if(a==='govern'&&(s.life.event||s.life.result)){message('Conclua o encontro em Meu dia.');return}
       pause();if(dialog.open)dialog.close();
       toast.hidden=true;u.govern=a==='govern';u.chapter=u.govern?'journey':a;
-      render(true);if(a==='journey')reveal();return;
+      render(true);return;
     }
     if(a==='nextDomains'&&reading()&&Life.adult(s)){u.tab=2;execute('govern');return}
     if(a==='social'&&s.life&&Life.adult(s)){
@@ -317,16 +331,20 @@
       switch(a){
         case 'choose':
           if(!Life.choose(s,n))return;
-          pause();complete(was,head);reveal();return;
-        case 'continue':
+          pause();complete(was,head);return;
+        case 'continue':case 'stay':{
+          const fast=!!l.fast,resume=a==='continue'&&u.resume;
           if(!Life.next(s))return;
-          save();render(true);
-          if(l.task)roll();
+          u.resume=false;
+          if(encounter.open)encounter.close();
+          save();
+          if(resume&&(!fast||l.fast))roll();else render();
           return;
+        }
         case 'person':contact(n);return;
         case 'talk':
           if(!Life.talk(s,u.contact,id))return;
-          dialog.close();complete(was,head);reveal();return;
+          u.resume=u.contactResume;dialog.close();complete(was,head);return;
         case 'slower':case 'faster':{
           const value=Life.speeds[Life.speeds.indexOf(l.speed)+(a==='slower'?-1:1)];
           if(value){l.speed=value;save();if(u.running)roll();else render()}
@@ -335,22 +353,21 @@
         case 'clock':
           if(u.running){pause();render()}else roll();
           return;
-        case 'oneHour':pause();clockPulse('one');return;
+        case 'onePeriod':pause();clockPulse('one');return;
         case 'begin':
           if(Life.begin(s,id)){toast.hidden=true;save();roll()}
           return;
         case 'cancelTask':
-          if(Life.cancel(s)){pause();delete l.fastTotal;save();render()}
+          if(Life.cancel(s)){pause();save();render()}
           return;
-        case 'finishTask':if(l.task){pause();clockPulse('finish')}return;
         case 'days':
           modal('Avançar dias',`<p>${Life.day(s)} · ${Life.time(s)}</p>
-            <p>Deixe o tempo passar sem treinar. O relógio para nos encontros e na mudança de estação.</p>
+            <p>${l.focus?'O foco em '+Life.skills[l.focus][0]+' continua.':'Você está sem foco.'} O avanço para nos encontros e na mudança de estação.</p>
             ${[1,7,30,90].map(k=>button('skip',k===90?'Até a próxima estação':k===1?'1 dia':k+' dias',k,'full')).join('')}`);
           return;
         case 'skip':
           if(!Life.runDays(s,n))return;
-          dialog.close();l.fastTotal=l.fast;save();roll();return;
+          dialog.close();save();roll();return;
       }
     }
     if(reading()&&!['menu','close','new','checkpoint','restore','swap'].includes(a))return;
@@ -439,11 +456,11 @@
     if(e.target.closest('g[data-action]')&&['Enter',' '].includes(e.key)){
       e.preventDefault();execute('city',e.target.closest('g').dataset.id);return;
     }
-    if(dialog.open||e.target.closest('button,input,select'))return;
+    if(dialog.open||encounter.open||e.target.closest('button,input,select'))return;
     if(s.life&&e.key==='Escape'){menu();return}
     if(s.life){
       if(reading()&&(!u.chapter||u.chapter==='journey')&&!s.life.result&&!s.life.event){
-        const act=({' ':'clock','+':'faster','-':'slower',ArrowRight:'oneHour'})[e.key];
+        const act=({' ':'clock','+':'faster','-':'slower',ArrowRight:'onePeriod'})[e.key];
         if(act){e.preventDefault();execute(act)}
       }
       return;
@@ -505,7 +522,7 @@
   }
   Promise.all([load('assets/retratos.webp'),load('assets/vale.webp'),load('assets/yun.webp')]).then(([faces,bg,yun])=>{
     art.yun=yun;
-    art.faces=faces;art.bg=bg;ready=true;render(true);reveal();$('boot').hidden=true;
+    art.faces=faces;art.bg=bg;ready=true;render(true);$('boot').hidden=true;
     if(!save())message('Armazenamento indisponível. Mantenha a aba aberta para jogar.',true);
     if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
       setInterval(()=>{

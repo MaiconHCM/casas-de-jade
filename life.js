@@ -1,4 +1,4 @@
-// Um passo do motor é sempre uma hora. A interface só muda o ritmo dos passos.
+// Um passo corresponde a um período completo, com ou sem encontro.
 (() => {
   'use strict';
   const skills={
@@ -8,23 +8,31 @@
     qi:['Cultivo','+5 de Qi'],trade:['Comércio','+20 de ouro']
   };
   const work={
-    fish:{name:'Pescar',doing:'Pescando',hours:3,scene:'river',food:2},
-    duel:{name:'Treinar',doing:'Treinando',hours:2,scene:'yard',qi:1},
-    cook:{name:'Cozinhar',doing:'Cozinhando',hours:2,scene:'kitchen',food:1},
-    build:{name:'Construir',doing:'Construindo',hours:3,scene:'forest',gold:2},
-    lead:{name:'Liderar',doing:'Liderando',hours:2,scene:'hall',age:12},
-    command:{name:'Comandar',doing:'Comandando',hours:3,scene:'yard',age:12},
-    qi:{name:'Meditar',doing:'Meditando',hours:2,scene:'forest',age:12,qi:3},
-    trade:{name:'Negociar',doing:'Negociando',hours:3,scene:'village',age:12,gold:3},
-    sleep:{name:'Dormir',doing:'Dormindo',scene:'hall'}
+    fish:{name:'Pescar',doing:'Pescando',scene:'river',food:2},
+    duel:{name:'Treinar',doing:'Treinando',scene:'yard',qi:1},
+    cook:{name:'Cozinhar',doing:'Cozinhando',scene:'kitchen',food:1},
+    build:{name:'Construir',doing:'Construindo',scene:'forest',gold:2},
+    lead:{name:'Liderar',doing:'Liderando',scene:'hall',age:12},
+    command:{name:'Comandar',doing:'Comandando',scene:'yard',age:12},
+    qi:{name:'Meditar',doing:'Meditando',scene:'forest',age:12,qi:3},
+    trade:{name:'Negociar',doing:'Negociando',scene:'village',age:12,gold:3}
   };
+  const periods=['Manhã','Meio-dia','Tarde','Pôr do sol','Noite','Madrugada'];
+  const resting=s=>s.life.period>=4;
+  const rarities={common:'Comum',uncommon:'Incomum',rare:'Raro'};
+  const odds={common:68,uncommon:25,rare:7};
+  const practiceChance=[100,25,12,7,3,0];
+  const reserves={gold:400,food:180,qi:160};
+  // Rotinas longas deixam espaço para os dias tranquilos. Pausar, conversar
+  // ou dormir não zera a sequência nem altera as probabilidades por raridade.
+  const eventChance=l=>!l.focus ? .005 : l.streak<7 ? .09 : l.streak<30 ? .03 : .015;
   const thresholds=[0,1,6,20,55,120],speeds=[.5,1,2,4,8];
   const level=(s,key)=>thresholds.filter(t=>s.life.xp[key]>=t).length-1;
   const adult=s=>s.life.age>=18;
   const current=s=>JadeStories.find(e=>e.id===s.life.event);
   const unlocked=(s,c)=>!c.need||level(s,c.need.skill)>=c.need.level;
   const stage=s=>adult(s)?'Chefia':s.life.age>=16?'Herdeiro':s.life.age>=12?'Aprendiz':'Infância';
-  const time=s=>String(s.life.hour).padStart(2,'0')+'h';
+  const time=s=>periods[s.life.period];
   const hero=s=>adult(s)?Jade.chief(s)?.name||'Yun':'Yun';
   const season=s=>Jade.seasons[Math.floor((s.life.day-1)/90)];
   const day=s=>'Dia '+s.life.day+' · '+season(s);
@@ -33,24 +41,41 @@
   const goods={food:'comida',gold:'ouro',qi:'Qi'};
   function start(seed='Jade-108',house=''){
     const s=Jade.start(seed,house);
-    s.life={age:8,hour:8,event:null,result:null,history:[],seen:[],
+    s.life={age:8,day:1,period:0,focus:null,streak:0,event:null,actor:null,result:null,history:[],seen:[],
+      met:false,fast:0,pendingPeriod:false,bonds:{},speed:1,practiced:{},last:null,follow:false,
       xp:Object.fromEntries(Object.keys(skills).map(k=>[k,0])),bag:{gold:0,food:0,qi:0},
       rng:(s.rng^2386019)>>>0,origin:null};
-    return migrate(s);
+    return s;
+  }
+  function oldPeriod(hour){
+    const h=hour%24;
+    return h<6?5:h<11?0:h<14?1:h<17?2:h<20?3:4;
   }
   function migrate(s){
     const l=s.life;
-    if(!l||l.day!=null)return s;
-    // Os salvamentos antigos contêm o XP já creditado da última decisão.
-    for(const k in skills){
-      const old=[0,1,3,6,10,15].filter(t=>l.xp[k]>=t).length-1;
-      l.xp[k]=Math.max(l.xp[k]||0,thresholds[old]||0);
+    if(!l||l.period!=null)return s;
+    if(l.day==null){
+      // Prólogo original com três decisões por ano. Os ganhos já foram pagos.
+      for(const k in skills){
+        const old=[0,1,3,6,10,15].filter(t=>l.xp[k]>=t).length-1;
+        l.xp[k]=Math.max(l.xp[k]||0,thresholds[old]||0);
+      }
+      Object.assign(l,{day:adult(s)?s.turn%4*90+1:1,actor:null,event:null,result:null,
+        met:false,last:null,bonds:{},speed:1,follow:l.origin!=null&&!l.seen.some(x=>['bo','volta'].includes(x))});
+      delete l.trained;delete l.part;
+      updateBonuses(s);
     }
-    Object.assign(l,{day:adult(s)?s.turn%4*90+1:1,hour:l.hour%24,task:null,fast:0,
-      actor:null,event:null,result:null,met:false,last:null,bonds:{},speed:1,
-      follow:l.origin!=null&&!l.seen.some(x=>['bo','volta'].includes(x))});
-    delete l.trained;delete l.part;
-    updateBonuses(s);
+    // No relógio antigo os eventos já tinham consumido a hora da tarefa.
+    // Só o trabalho que ainda estava em curso vira foco. Não simular tempo offline.
+    l.period=oldPeriod(l.hour??8);
+    l.streak=0;l.focus=Object.hasOwn(work,l.task?.key)?l.task.key:null;
+    l.fast=0;l.pendingPeriod=false;l.practiced={};
+    delete l.fastTotal;delete l.task;delete l.hour;
+    for(const item of [...l.history,l.last]){
+      if(!item)continue;
+      if(item.hour!=null){item.period=oldPeriod(item.hour);delete item.hour}
+      item.title=item.title.replace(/ · [0-9]+ h$/,'');
+    }
     return s;
   }
   function random(l){
@@ -60,7 +85,7 @@
   const pick=(l,pool)=>pool[Math.floor(random(l)*pool.length)];
   function record(s,r){
     const l=s.life;
-    l.history.unshift({age:l.age,day:l.day,hour:l.hour,...r});
+    l.history.unshift({age:l.age,day:l.day,period:l.period,...r});
     l.history.length=Math.min(80,l.history.length);
     l.last=r;
   }
@@ -103,7 +128,7 @@
       const change=Bonds.adjust(s,l.actor,c.opinion||0,text);
       if(change)notes.push((change>0?'+':'')+change+' de opinião');
     }
-    l.result={i,title:substitute(s,e.title),action:substitute(s,c.label),text,xp,success,note:notes.join(' · ')};
+    l.result={i,title:substitute(s,e.title),action:substitute(s,c.label),text,xp,success,rarity:e.rarity,note:notes.join(' · ')};
     record(s,l.result);
     return true;
   }
@@ -112,68 +137,79 @@
     if(!l||s.gameOver||!l.result)return false;
     if(l.event)l.seen=[l.event,...l.seen.filter(id=>id!==l.event)].slice(0,25);
     l.actor=l.event=l.result=null;
+    if(l.pendingPeriod)advance(s);
     return true;
   }
   function talk(s,id,key){
     if(!open(s)||s.life.fast)return false;
     const r=Bonds.interact(s,id,key);
     if(!r)return false;
-    // Só há conversas entre 6h e 22h. Não sortear outro encontro nesta hora.
-    s.life.hour++;s.life.result={...r,person:id};
+    s.life.pendingPeriod=true;
+    s.life.result={...r,person:id};
     record(s,s.life.result);
     return true;
   }
-  function duration(s,k){
-    const h=s.life.hour;
-    return k==='sleep'?(h<6?6-h:30-h):work[k]?.hours;
-  }
   function canBegin(s,k){
-    const l=s.life,h=l.hour;
-    return !!(open(s)&&!l.task&&!l.fast&&Object.hasOwn(work,k)&&
-      (k==='sleep'?(h>=18||h<6):l.age>=(work[k].age||8)&&h>=6&&h+work[k].hours<=22));
+    return !!(open(s)&&Object.hasOwn(work,k)&&s.life.age>=(work[k].age||8));
   }
   function begin(s,key){
     if(!canBegin(s,key))return false;
-    const total=duration(s,key);
-    s.life.task={key,total,left:total};
+    // A troca feita durante o descanso só produz efeito pela manhã.
+    if(s.life.focus!==key)s.life.streak=0;
+    s.life.focus=key;
+    s.life.fast=0;
     return true;
   }
   function cancel(s){
-    if(!open(s)||(!s.life.task&&!s.life.fast))return false;
-    s.life.task=null;s.life.fast=0;return true;
+    if(!open(s)||(!s.life.focus&&!s.life.fast))return false;
+    if(s.life.fast)s.life.fast=0;
+    else {s.life.focus=null;s.life.streak=0}
+    return true;
   }
   function runDays(s,days){
     const l=s.life;
-    if(!open(s)||l.task||l.fast||!Number.isInteger(days)||days<1||days>90)return false;
-    l.fast=Math.min(days*24,(90-(l.day-1)%90)*24-l.hour);
+    if(!open(s)||l.fast||!Number.isInteger(days)||days<1||days>90)return false;
+    l.fast=Math.min(days*periods.length,(90-(l.day-1)%90)*periods.length-l.period);
     return true;
   }
-  function finish(s,key){
+  function practice(s,key){
     const l=s.life,w=work[key],notes=[];
-    l.task=null;
-    if(key==='sleep'){l.last={title:'Bom dia',note:day(s)};return}
-    const xp=earn(s,key,!level(s,key)||random(l)<.3?1:0,notes);
-    reward(s,w,notes);
-    record(s,{title:w.name+' · '+w.hours+' h',note:notes.join(' · ')||'Prática concluída',xp});
+    const chance=practiceChance[level(s,key)];
+    const xp=earn(s,key,chance===100||chance>0&&random(l)*100<chance?1:0,notes);
+    // Uma entrega diária por ofício, mesmo ao alternar focos.
+    if(!l.practiced[key]){
+      // A bolsa infantil só limita o ganho automático. Nunca retirar bens
+      // recebidos por escolhas, interações ou por uma partida anterior.
+      if(adult(s))reward(s,w,notes);
+      else for(const k in goods){
+        const amount=Math.min(w[k]||0,Math.max(0,reserves[k]-l.bag[k]));
+        if(amount)reward(s,{[k]:amount},notes);
+      }
+      l.practiced[key]=true;
+    }
+    if(xp||notes.length)record(s,{title:skills[key][0],note:notes.join(' · '),xp});
   }
   function draw(s,key){
-    const l=s.life;
-    const context={...s,life:{...l,task:null,fast:0}};
+    const l=s.life,context={...s,life:{...l,fast:0}};
     const persons=s.people.map(p=>({id:p.id,info:Bonds.profile(context,p.id)})).filter(p=>p.info?.available);
     const actors=e=>persons.filter(p=>!e.bond||p.info.bond===e.bond);
-    let pool=JadeStories.filter(e=>e.minAge<=l.age&&(!adult(s)||e.minAge>=16||e.bond||e.activity&&e.text.includes('{nome}'))
+    const eligible=JadeStories.filter(e=>e.minAge<=l.age&&(!adult(s)||e.minAge>=16||e.bond||e.activity)
       &&(!e.activity||e.activity===key)&&(!e.text.includes('{nome}')||actors(e).length)
       &&(!e.once||(e.id==='carpa'&&l.origin==null)||(l.follow&&e.id===(l.origin===1?'bo':'volta'))));
+    const special=eligible.filter(e=>e.bond&&!l.seen.slice(0,5).includes(e.id));
+    let pool=eligible.filter(e=>!e.bond&&(key?e.activity===key:!e.activity));
+    if(special.length&&random(l)<.12)pool=special;
     if(!pool.length)return;
-    const related=pool.filter(e=>e.activity===key&&key);
-    const special=pool.filter(e=>e.bond&&!l.seen.slice(0,5).includes(e.id));
-    if(special.length&&random(l)<.32)pool=special;
-    else if(related.length&&random(l)<.86)pool=related;
+    // Sortear a categoria antes da cena mantém o peso dos raros estável
+    // mesmo se um ofício ganhar mais histórias que os outros.
+    const tiers=Object.keys(odds).filter(k=>pool.some(e=>e.rarity===k));
+    let roll=random(l)*tiers.reduce((total,k)=>total+odds[k],0);
+    const rarity=tiers.find(k=>(roll-=odds[k])<0);
+    pool=pool.filter(e=>e.rarity===rarity);
     const fresh=pool.filter(e=>!l.seen.includes(e.id));
-    // Se o tema já se esgotou, recicle primeiro as histórias mais distantes.
-    const e=fresh.length?pick(l,fresh):pick(l,pool.sort((a,b)=>l.seen.indexOf(b.id)-l.seen.indexOf(a.id)).slice(0,Math.ceil(pool.length/3)));
+    const e=fresh.length?pick(l,fresh):pool.sort((a,b)=>l.seen.indexOf(b.id)-l.seen.indexOf(a.id))[0];
     if(e.text.includes('{nome}'))l.actor=pick(l,actors(e)).id;
-    l.event=e.id;l.met=true;
+    l.event=e.id;l.met=true;l.pendingPeriod=true;
   }
   function inherit(s){
     const old=Jade.chief(s),l=s.life;
@@ -189,9 +225,10 @@
     Jade.log(s,'Yun recebeu o selo e assumiu a chefia da '+s.name+'.');
     l.event='selo-da-casa';l.met=true;
   }
-  function midnight(s){
+  function dawn(s){
     const l=s.life;
-    l.day=l.day%360+1;l.met=false;
+    if(l.focus&&l.practiced[l.focus])l.streak++;
+    l.day=l.day%360+1;l.met=false;l.practiced={};
     if((l.day-1)%90!==0)return;
     l.fast=0;
     if(adult(s)){
@@ -207,17 +244,26 @@
     }
     record(s,{title:season(s)+' · '+l.age+' anos',note:l.day===1?'Feliz aniversário!':'Nova estação'});
   }
+  function advance(s){
+    const l=s.life;
+    l.pendingPeriod=false;
+    if(l.fast)l.fast--;
+    l.period=(l.period+1)%periods.length;
+    if(l.period===0)dawn(s);
+  }
   function tick(s){
     if(!open(s))return false;
-    const l=s.life,key=l.task?.key,awake=l.hour>=6&&l.hour<22&&key!=='sleep';
-    if(l.fast)l.fast--;
-    l.hour=(l.hour+1)%24;
-    if(l.hour===0)midnight(s);
-    if(s.gameOver)return true;
-    if(l.task&&!--l.task.left)finish(s,key);
-    if(awake&&!l.met&&random(l)<(key ? .075 : .001))draw(s,key);
+    const l=s.life;
+    if(!resting(s)){
+      if(l.focus)practice(s,l.focus);
+      if(!l.met&&random(l)<eventChance(l))draw(s,l.focus);
+      // O encontro ocorre no período da prática já paga. Continuar apenas
+      // fecha este período, sem repetir o sorteio ou pagar de novo.
+      if(l.event)return true;
+    }
+    advance(s);
     return true;
   }
-  globalThis.Life={start,migrate,current,level,thresholds,skills,choose,next,adult,unlocked,duration,hero,stage,day,time,season,
-    begin,canBegin,work,random,gain,talk,tick,runDays,cancel,speeds,substitute,goods};
+  globalThis.Life={start,migrate,current,level,thresholds,skills,choose,next,adult,unlocked,hero,stage,day,time,season,
+    periods,resting,rarities,odds,practiceChance,eventChance,reserves,begin,canBegin,work,random,gain,talk,tick,runDays,cancel,speeds,substitute,goods};
 })();
