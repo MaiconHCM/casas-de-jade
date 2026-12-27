@@ -4,46 +4,30 @@
 #adventure .ico{width:23px;height:23px;flex:none}
 .rpg-head,#adventure nav{display:flex;align-items:center;padding:0 max(14px,calc(50% - 537px));background:#fff8e7ee;color:var(--jade)}
 .rpg-head{justify-content:space-between;min-height:68px;border-bottom:1px solid var(--rule);box-shadow:0 2px 12px #82562710;gap:16px}
-.brand,.clock,.person-badge,.cost,.outcome,.skill,.period,.ticks{display:flex;align-items:center;gap:10px}
+.brand,.skill{display:flex;align-items:center;gap:10px}
 .brand{font-size:27px;color:#163f33;flex:1;min-width:0}
 .brand strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #adventure .brand .ico{width:34px;height:34px}
-.clock{font:bold 19px var(--serif);gap:6px}
-.clock svg{color:#ad6917}
 #adventure .rpg-head button{padding:0;min-width:44px}
 #adventure nav{justify-content:center;gap:clamp(12px,5vw,80px);border-top:1px solid var(--rule);height:73px}
 #adventure nav button{position:relative;min-width:100px;align-self:stretch;padding:5px 12px;border-radius:0;color:#705f44;font:500 16px var(--sans)}
 #adventure nav button[aria-current]{color:var(--jade);font-weight:700}
 #adventure nav button[aria-current]::after{content:'';position:absolute;top:-1px;left:5%;width:90%;height:3px;background:var(--jade)}
 .book{min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:clamp(16px,4vh,50px) 20px}
-.story-panel,.sheet{width:min(100%,1050px);background:linear-gradient(125deg,#fffbee,#fbf0d7);border:1px solid var(--rule);outline:1px solid #c8ae7485;outline-offset:-6px;border-radius:13px;box-shadow:0 9px 32px #4d36171b;flex-shrink:0;margin:auto;overflow:hidden}
-.story-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,1.08fr);min-height:clamp(460px,64vh,610px)}
-.artwork{isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:25px;background:#515640}
-.artwork::before{content:'';position:absolute;inset:0;z-index:-2;background-image:url('assets/cenas.webp');background-size:205% 308%;background-position:var(--x) var(--y);background-repeat:no-repeat}
-.artwork::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 58%,#1e281783 88%,#132718bf);z-index:-1}
+.sheet{width:min(100%,1050px);background:linear-gradient(125deg,#fffbee,#fbf0d7);border:1px solid var(--rule);outline:1px solid #c8ae7485;outline-offset:-6px;border-radius:13px;box-shadow:0 9px 32px #4d36171b;flex-shrink:0;margin:auto;overflow:hidden}
 .river{--x:1%;--y:.6%}.kitchen{--x:99%;--y:.6%}.yard{--x:1%;--y:50%}.village{--x:99%;--y:50%}.hall{--x:1%;--y:99.5%}.forest{--x:99%;--y:99.5%}
-.person-badge{color:white;text-shadow:0 1px 4px #211d0d;gap:15px}
-.person-badge strong{font:700 27px/1.3 var(--serif);color:#fff9e8}
-.person-badge span{display:block;font:600 15px var(--sans);color:#fff4d7}
 .avatar,.face.lord{width:77px;aspect-ratio:1;border-radius:100%;background-image:url('assets/yun.webp');background-size:200% 200%;box-shadow:0 0 0 2px #a67e3c,0 0 0 4px #ffeabd,0 3px 10px #17140775;flex:none}
 .avatar.junior{background-position:100% 0}.avatar.heir{background-position:0 100%}.lord{background-position:100% 100%}
 .face.lord{width:48px}.face.large.lord{width:80px}
-.writing,.sheet{padding:clamp(24px,3.6vw,52px)}
-.writing{display:flex;flex-direction:column;justify-content:center;min-width:0}
-.period{color:#8e5820;font:700 13px var(--sans);letter-spacing:.13em;text-transform:uppercase;gap:13px}
-.ticks{gap:6px}
-.ticks i{display:inline-block;width:8px;height:8px;transform:rotate(45deg);border:1px solid #996d2c}
-.ticks .filled{background:#a67633}
+.sheet{padding:clamp(24px,3.6vw,52px)}
 #adventure h1{margin:10px 0 0;color:#173e32;font:700 clamp(28px,3vw,40px)/1.07 var(--serif);letter-spacing:-.02em;overflow-wrap:anywhere}
 #adventure p{font:18px/1.5 var(--serif);color:#413b2d;margin:13px 0 0;max-width:56ch}
 .decisions{display:grid;gap:11px;margin-top:24px}
 #adventure .decision{background:var(--tint);justify-content:flex-start;text-align:left;border:1px solid #c0a370;border-radius:9px;padding:12px 14px;gap:13px;min-height:69px;box-shadow:0 2px 0 #9d7b4122}
 .token{display:grid;place-items:center;border-radius:50%;height:41px;width:41px;flex-shrink:0;color:var(--jade);background:#e1ecde}
 .decision-main{flex:1;min-width:0}
-#adventure .decision strong,.outcome strong,.skill strong{display:block;color:var(--jade);font:700 17px/1.26 var(--serif)}
-.decision-main span,.outcome div span,.skill-body span{font:500 14px/1.35 var(--sans);display:block;color:var(--quiet);margin-top:3px}
-.cost{font:500 14px var(--sans);gap:4px;color:var(--quiet);white-space:nowrap}
-#adventure .cost .ico{width:16px;height:16px}
+#adventure .decision strong,.skill strong{display:block;color:var(--jade);font:700 17px/1.26 var(--serif)}
+.decision-main span,.skill-body span{font:500 14px/1.35 var(--sans);display:block;color:var(--quiet);margin-top:3px}
 #adventure .rare:not(:disabled){border-color:#ae7420;background:#fff1c6}
 #adventure .rare .token{background:#f5dfaa;color:#835618}
 #adventure .decision:disabled{opacity:1;background:#efe8d8;border:1px dashed #ac9a74;box-shadow:none}
@@ -51,7 +35,6 @@
 #adventure .decision:disabled .token{background:#e4dbc6}
 #adventure .advance{background:linear-gradient(#246953,#104a3f);color:white;min-height:52px;width:100%;border-radius:7px;box-shadow:inset 0 0 0 3px #185741,inset 0 0 0 4px #e8d291;margin-top:22px;font:bold 19px var(--serif)}
 #adventure .hint{font:14px/1.4 var(--sans);color:var(--quiet)}
-.outcome{gap:13px;padding:18px 0;border-block:1px solid #c7af777d;margin-top:23px}
 .sheet{max-width:720px;border-radius:10px;overflow-wrap:anywhere}
 .sheet .reserve{border-block:1px solid var(--rule);padding:14px 0;color:var(--jade)}
 .sheet article{border-top:1px solid #ad926752;margin-top:16px;padding-top:16px}
@@ -69,14 +52,10 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  .rpg-head{gap:8px;min-height:56px;padding:0 10px 0 17px}
  .brand{font-size:22px;gap:8px}
  #adventure .brand .ico{width:28px;height:28px}
- .clock{font-size:17px}
  .book{padding:0;background:#fcf4df}
- .story-panel,.sheet{width:100%;min-height:100%;margin:0;border:none;box-shadow:none;outline:none;border-radius:0;display:block}
- .artwork{height:clamp(165px,32dvh,375px);padding:16px 20px}
- .artwork::before{background-size:205% auto}
+ .sheet{width:100%;min-height:100%;margin:0;border:none;box-shadow:none;outline:none;border-radius:0;display:block}
  .avatar{width:58px}
- .person-badge{gap:12px}.person-badge strong{font-size:23px}.person-badge span{font-size:14px}
- .writing,.sheet{padding:21px clamp(16px,5vw,32px) 25px}
+ .sheet{padding:21px clamp(16px,5vw,32px) 25px}
  #adventure h1{font-size:clamp(26px,7.3vw,34px);margin-top:7px}
  #adventure p{font-size:18px;line-height:1.35;margin-top:9px}
  .decisions{margin-top:18px;gap:9px}
@@ -87,12 +66,10 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  #adventure nav button{flex:1;min-width:0;padding:4px;gap:3px;flex-direction:column;font-size:14px}
  #adventure nav button[aria-current]::after{width:55%;left:22.5%}
  .skill-body{display:flex;flex-wrap:wrap;gap:3px 8px}
- .outcome{margin-top:18px}
 }
 @media(max-width:599px) and (max-height:755px){
- .artwork{height:clamp(125px,26dvh,194px)}
  .rpg-head{min-height:49px}#adventure nav{height:58px}
- .writing{padding:15px 16px}.decisions{gap:7px;margin-top:14px}
+ .decisions{gap:7px;margin-top:14px}
  #adventure p{font-size:17px}#adventure .decision{min-height:59px;padding-block:7px}
  .avatar{width:48px}
 }
@@ -102,19 +79,14 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  #adventure .decision strong{font-size:16px}
  #adventure nav button{font-size:13px}
  .brand{font-size:20px}
- .cost{font-size:13px}
 }
 @media(min-width:520px) and (max-height:600px){
  #adventure nav,.rpg-head{height:46px;min-height:46px;gap:10px}
  .brand{font-size:21px}
  .book{padding:0}
- .story-panel,.sheet{border-radius:0;outline:none;border:0;margin:0 auto}
- .story-panel{grid-template-columns:36% 64%;min-height:100%;overflow:visible;display:grid}
- .artwork{position:sticky;top:0;align-self:start;height:calc(100dvh - 92px);padding:16px}
+ .sheet{border-radius:0;outline:none;border:0;margin:0 auto}
  .avatar{width:45px}
- .person-badge strong{font-size:20px}
- .person-badge span{font-size:14px}
- .writing,.sheet{padding:15px 22px}
+ .sheet{padding:15px 22px}
  #adventure h1{font-size:26px;margin-top:5px}
  #adventure p{font-size:17px;line-height:1.25;margin-top:7px}
  .decisions{margin-top:12px;gap:7px}
@@ -122,27 +94,253 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  #adventure .token{height:34px;width:34px}
 }
 @media(prefers-reduced-motion:no-preference){
- .writing,.sheet{animation:enter .22s ease-out}
+ .sheet{animation:enter .22s ease-out}
  @keyframes enter{from{opacity:.6;transform:translateY(5px)}to{opacity:1;transform:none}}
 }
 @media (min-width:520px) and (max-height:600px){
  #adventure nav button{flex-direction:row;font-size:14px;min-width:auto;gap:6px}
- #adventure .artwork::before{background-size:205% 308%}
- #adventure .artwork{min-height:145px}
- .writing{padding-block:10px}
  #adventure .decision strong{font-size:16px}
- .book .period{font-size:12px}
  #adventure .decision{padding-block:4px;min-height:48px}
  .decision-main span{margin-top:1px;font-size:13px}
  .decisions{gap:5px;margin-top:8px}
  #adventure p{margin-top:4px}
 }
 @media (max-width:599px) and (min-width:520px) and (max-height:600px){
- .writing{padding:12px}
- .person-badge{gap:8px}
- .person-badge span{font-size:12px}
  #adventure nav{gap:2px}
  #adventure nav button{font-size:13px;padding:3px}
  .rpg-head{padding:0 9px}
 }
 @media(max-width:519px) and (max-height:484px){#game:has(#adventure:not([hidden])){min-height:0}}
+/* A Casa permanece no cenário enquanto o relógio anda. */
+#adventure{background:linear-gradient(#ffedc921,#ffeab43b),url('assets/vale.webp') center center/cover}
+.rpg-head,#adventure nav{padding-inline:max(18px,calc(50% - 660px));background:#fff8e7f7}
+.brand{line-height:1.15}
+#adventure .brand .ico{color:#ab6b22}
+#adventure .heroBadge{gap:12px;text-align:left;line-height:1.15;color:#143e32;font-weight:bold}
+.heroBadge small{font:500 13px var(--sans);display:block}
+.heroBadge .portrait,.heroBadge .avatar{width:38px}
+#book.atHome{padding:0;background:transparent}
+.daily{width:100%;max-width:1450px;padding:clamp(18px,4vh,50px) clamp(16px,4vw,72px);margin:auto;display:grid;align-items:center;grid-template-columns:minmax(0,1.55fr) minmax(392px,1fr);gap:clamp(16px,4vw,68px)}
+.tree-stage{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;--ring:clamp(72px,min(8vw,12.4vh),124px)}
+.branch-scroll{overflow:auto;overscroll-behavior:contain;align-self:stretch;scrollbar-color:#ad9662 transparent;scrollbar-width:thin}
+.roots{width:max(100%,calc(var(--leaves) * (var(--ring) + 22px)));position:relative;height:max(clamp(400px,65vh,760px),calc(var(--rows) * (var(--ring) + 55px)))}
+.roots>svg{position:absolute;inset:0;width:100%;height:100%;stroke:#71532d;stroke-width:2.35;filter:drop-shadow(0 1px 1px #fff9dc);fill:none}
+#adventure .kin{isolation:isolate;position:absolute;translate:-50% -50%;display:grid;justify-items:center;place-content:center;font:700 16px var(--serif);gap:0;width:calc(100% / var(--leaves));padding:0;min-height:0;min-width:0;transition:none;background:none}
+#adventure .kin:active{transform:none}
+.rim{width:var(--ring);aspect-ratio:1;position:relative;display:block;border-radius:50%;background:#ffe3a8;box-shadow:0 0 0 2px #855527,0 0 0 4px #fae8ba,0 3px 0 4px #8f6229,0 7px 12px 3px #4422084d;transition:transform .15s}
+.kin.elder .rim{width:calc(var(--ring)*1.09);box-shadow:0 0 0 2px #7e5122,0 0 0 5px #f7cb6d,0 0 0 7px #92622e,0 8px 14px 3px #49271166}
+.portrait,.kin .avatar{display:block;width:100%;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1px #82532588}
+.portrait{background-image:url('assets/retratos.webp');background-size:400% 400%}
+.kin.self .rim{box-shadow:0 0 0 3px #fce8a4,0 0 0 6px #116751,0 0 0 8px #fff4c8,0 6px 17px 6px #2547375c}
+.available,.tie{border-radius:100%;height:14px;width:14px;bottom:8%;right:0;display:inline-block;background:#138563;border:2px solid #fffae2;box-shadow:0 0 0 1px #145b42}
+.rim .available,.tie{position:absolute;z-index:3}
+.tie{right:auto;left:-6px;height:23px;width:23px;display:grid;place-content:center;color:white;font-size:14px}
+.tie.bad{background:#a43d2c;box-shadow:0 0 0 1px #863120}
+.nameplate{min-width:76px;max-width:96%;border-radius:6px;background:linear-gradient(#fff8e8,#f4deac);border:1px solid #875a29;z-index:2;box-shadow:0 1px 3px #693e1866;padding:4px 9px;line-height:1.08;margin-top:-5px;white-space:nowrap;color:#382712}
+.self .nameplate,.elder .nameplate{color:#fff6d7;background:#16483f;border-color:#f8d697}
+.elder .nameplate{background:#644122}
+.treeHint{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff7dfed;border:1px solid #b28a55b5;padding:8px 14px;border-radius:30px;font:500 14px/1.3 var(--sans);color:#4b402f;max-width:100%}
+.treeHint .available{height:10px;width:10px;border-width:1px;flex-shrink:0}
+.agenda{min-width:0;border:1px solid #ad874a;outline:1px solid #c5a56b;outline-offset:-6px;border-radius:13px;box-shadow:0 6px 24px #4935162b;background:linear-gradient(142deg,#fffcf2fa,#f9edcff7);padding:clamp(22px,2.25vw,40px);width:100%;margin:auto}
+.today,.now,.tempo,.shortcuts,.taskButtons,.stamp{display:flex;align-items:center}
+.today{justify-content:space-between;border-bottom:1px solid #c8ab78;padding-bottom:16px}
+.now{gap:10px;color:#163f34}
+#adventure .now .ico{width:30px;height:30px;color:#af6d25}
+.now strong{font:700 26px/1 var(--serif);font-variant-numeric:tabular-nums}
+.now small{font:500 14px/1.45 var(--sans);color:var(--quiet);display:block}
+.tempo{border:1px solid #c3a66f;border-radius:8px;color:#184c40;background:#fff9eb}
+#adventure .tempo button{padding:0;font:500 23px var(--sans);min-width:43px}
+.tempo b{min-width:30px;font:700 16px var(--sans);text-align:center}
+#adventure .tempo button:first-child{border-radius:7px;background:#145441;color:#fff3d2;min-width:52px}
+#adventure .tempo .ico{width:20px;height:20px;fill:currentColor}
+#adventure .agenda h1{font-size:clamp(25px,2.05vw,34px);line-height:1.1;margin:20px 0 16px}
+.tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#adventure .activity{position:relative;padding:0;isolation:isolate;border:1px solid #a17d41;box-shadow:0 2px 3px #54321926;border-radius:9px;overflow:hidden;align-items:end;min-height:clamp(109px,15vh,156px);background:#213a2b}
+.illustration{display:block;position:relative;isolation:isolate;overflow:hidden;min-height:118px;border-radius:8px}
+.illustration::before{content:'';position:absolute;inset:0;z-index:-1;background-image:url('assets/cenas.webp');background-size:204% 306%;background-position:var(--x) var(--y)}
+.activity .illustration{position:absolute;inset:0;min-height:0;z-index:-2}
+.activity::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 28%,#14261620 44%,#10291ee8 88%,#11241efc)}
+.taskLabel{display:flex;align-items:center;gap:5px;padding:11px;width:100%;color:#fff8dd;text-shadow:0 1px 2px #101a14}
+.taskLabel strong{font-size:19px;color:#fff8dd}
+.taskLabel small{color:#fff8dd;margin-left:auto;font:500 14px var(--sans);white-space:nowrap}
+#adventure .taskLabel .ico{width:21px;height:21px}
+#adventure .shortcuts button,#adventure .taskButtons button,#adventure .sleep{flex:1;gap:7px;padding:8px 5px;border:1px solid #bfa26e;border-radius:7px;background:#fff9eb;font:600 15px var(--sans);color:#165444}
+#adventure .sleep{width:100%;margin-top:10px}
+#adventure .shortcuts .ico{width:20px;height:20px}
+.shortcuts,.taskButtons{gap:11px;margin-top:14px}
+.recent,.reward,.doing>span,.stamp{font:500 14px/1.45 var(--sans);color:#61523a}
+.recent{text-align:center;margin-top:13px}
+.stamp{gap:12px;color:#735225;margin:12px 0 4px}
+.stamp .portrait{width:42px}
+#adventure .encounter h1{margin:10px 0}
+#adventure .encounter p{font-size:18px;line-height:1.38;margin-top:8px}
+.reward{border-block:1px solid #c4aa7f66;margin-top:18px;padding:12px 0;color:#125746;font-weight:700}
+.encounter .illustration{height:clamp(110px,18vh,190px)}
+.doing{padding-top:16px}
+.doing .illustration{height:clamp(145px,21vh,275px)}
+.doing progress{display:block;width:100%;height:11px;accent-color:var(--jade);margin:12px auto}
+#adventure .doing h1{margin:14px 0 5px}
+.sheet article strong{display:block;color:#145441;font:500 14px var(--sans);margin-top:6px}
+#dialog .conversation{display:grid;text-align:left;width:100%;border-radius:8px;gap:3px;margin:8px auto;padding:10px 13px}
+#dialog .conversation strong{color:#154f43;font-size:17px}
+#dialog .conversation small{font-size:14px}
+#dialog .conversation:disabled{opacity:.82;background:#ede5d3;border-style:dashed}
+#dialog .recall{font:italic 17px/1.4 var(--serif)}
+@media(hover:hover){
+ #adventure .activity:not(:disabled):hover{box-shadow:0 0 0 2px #16664d;filter:brightness(1.08)}
+ #adventure .kin:hover .rim{transform:scale(1.07)}
+ #adventure .shortcuts button:hover,#adventure .taskButtons button:hover{background:#dfefe0}
+}
+@media(min-width:821px) and (max-width:1100px){
+ .daily{padding:15px;gap:12px;grid-template-columns:minmax(0,1fr) 386px}
+ .tree-stage{--ring:clamp(54px,6.6vw,78px)}
+ .nameplate{min-width:62px;font-size:14px;padding-inline:5px}
+ .taskLabel{padding:9px}.taskLabel strong{font-size:17px}
+}
+@media(max-width:820px) and (min-height:601px),(max-width:519px){
+ #adventure nav{padding-inline:4px;gap:2px}
+ .rpg-head{gap:8px;padding-inline:12px 7px}
+ #adventure .heroBadge{gap:8px;font-size:15px}
+ .heroBadge .portrait,.heroBadge .avatar{width:30px}
+ .brand{font-size:clamp(18px,5.2vw,23px);gap:6px}
+ #adventure .brand .ico{width:24px}
+ .daily{padding:0;display:flex;flex-direction:column;min-height:100%;margin:0;gap:0}
+ .tree-stage{--ring:clamp(44px,min(13.8vw,7.7dvh),84px);padding:3px 0 9px;gap:3px;width:100%;flex:1 0 auto;min-height:0;background:linear-gradient(#ffeece21,#fbeed539),url('assets/vale.webp') center/cover}
+ .branch-scroll{width:100%;max-width:615px;margin:auto;align-self:center}
+ .roots{height:max(calc(var(--rows) * (var(--ring) + 30px)),clamp(225px,32dvh,460px));width:max(100%,calc(var(--leaves) * (var(--ring) + 15px)))}
+ .roots>svg{stroke-width:1.7}
+ .nameplate{margin-top:0;padding:3px 5px;min-width:50px;font:700 clamp(12px,3.25vw,15px)/1.02 var(--serif);border-radius:5px}
+ .kin.self .rim{box-shadow:0 0 0 2px #ffe5a3,0 0 0 4px #10684e,0 0 0 5px #ffecaf,0 3px 8px 3px #46331460}
+ .kin.elder .rim{box-shadow:0 0 0 2px #875a27,0 0 0 4px #f7cb6d,0 0 0 5px #92622e,0 6px 12px 2px #49271144}
+ .rim .available{height:12px;width:12px;right:-3px;bottom:10%}
+ .treeHint{font-size:13px;padding:4px 10px;background:#fff6deee}
+ .agenda{width:100%;padding:11px clamp(13px,4vw,28px) 14px;outline:none;border:0;border-top:1px solid #ad874a;border-radius:0;margin:0;flex:none;background:linear-gradient(#fff9e9,#f9edd0)}
+ .agenda>*{max-width:570px;margin-inline:auto}
+ .today{padding-bottom:9px}
+ .now strong{font-size:23px}.now small{font-size:13px}
+ .now{gap:6px}#adventure .now .ico{width:24px;height:24px}
+ #adventure .agenda h1{font-size:23px;margin:12px 0 10px}
+ .tasks,.shortcuts{gap:9px}
+ #adventure .activity{min-height:clamp(80px,11.9dvh,142px)}
+ .taskLabel{padding:8px;gap:4px}
+ .taskLabel strong{font-size:17px}.taskLabel small{font-size:13px}
+ #adventure .taskLabel .ico{width:18px;height:18px}
+ #adventure .shortcuts button,#adventure .taskButtons button{font-size:14px;gap:5px}
+ .shortcuts,.taskButtons{margin-top:10px}
+ .recent{margin-top:7px;font-size:13px}
+ .doing{padding-top:12px}
+ .doing .illustration{height:clamp(105px,17vh,200px)}
+ .illustration::before{background-size:205% auto}
+ .encounter .illustration{height:clamp(104px,16vh,165px)}
+ .encounter .decisions{margin-top:12px}
+ .encounter .stamp{margin:10px 0 0}
+ .encounter{padding-bottom:5px}
+ .has-event .roots{height:calc(var(--rows) * (var(--ring) + 31px))}
+}
+@media(max-height:755px) and (max-width:519px){
+ .tree-stage{padding:0 0 5px;gap:1px;--ring:clamp(43px,7.1dvh,53px)}
+ .roots{height:max(calc(var(--rows) * (var(--ring) + 26px)),33dvh)}
+ .treeHint{font-size:12px;padding-block:3px}
+ #adventure .agenda h1{font-size:21px;margin:8px 0}
+ .agenda{padding-block:7px 9px}.today{padding-bottom:6px}
+ #adventure .activity{min-height:clamp(72px,11.7dvh,88px)}
+ .shortcuts{margin-top:8px}
+}
+@media(max-width:360px){
+ .heroBadge .portrait,.heroBadge .avatar,#adventure .taskLabel .ico{display:none}
+ #adventure .tempo button,#adventure .tempo button:first-child{min-width:39px}
+ .tempo b{min-width:25px}
+ .now{gap:4px}#adventure .now .ico{width:21px}
+ .now small{font-size:12px}.taskLabel strong{font-size:16px}
+ .nameplate{padding:3px 2px}
+}
+@media(max-height:600px) and (min-width:520px){
+ .daily{grid-template-columns:minmax(0,1fr) minmax(310px,43%);padding:0;gap:0;align-items:start}
+ .agenda{padding:6px 14px;outline:0;border:0;border-radius:0}
+ .tree-stage{--ring:clamp(42px,12dvh,62px);gap:3px;position:sticky;top:0}
+ .treeHint{font-size:12px;padding:3px 8px}
+ .roots{height:max(calc(var(--rows) * 71px),calc(100dvh - 125px));width:max(100%,calc(var(--leaves) * (var(--ring) + 16px)))}
+ .nameplate{min-width:54px;font-size:13px;padding:3px;margin-top:0}
+ .taskLabel{padding:7px}.taskLabel strong{font-size:16px}.taskLabel small{font-size:13px}
+ .today{padding-bottom:4px}
+ #adventure .agenda h1{font-size:22px;margin:7px 0}
+ #adventure .activity{min-height:clamp(58px,17dvh,91px)}
+ .tasks,.shortcuts{gap:7px}
+ .shortcuts{margin-top:7px}
+ #adventure .taskLabel .ico{display:none}
+ .doing .illustration,.encounter .illustration{min-height:90px;height:90px}
+ #adventure nav{padding-inline:0}
+}
+
+@media(min-width:821px) and (min-height:601px){
+ .daily:has(.activity:nth-child(5)) .activity{min-height:clamp(76px,10vh,128px)!important}
+ .daily:has(.activity:nth-child(5)){padding-block:12px}
+ .daily:has(.activity:nth-child(5)) .tasks{gap:8px}
+ .daily:has(.activity:nth-child(5)) .agenda{padding-block:20px}
+}
+@media(max-width:720px) and (min-width:520px) and (max-height:600px){
+ .daily{grid-template-columns:minmax(0,1fr) minmax(272px,46%)}
+ .tree-stage{--ring:clamp(36px,6.8vw,48px)}
+ .roots{width:max(100%,calc(var(--leaves)*54px))}
+ .nameplate{font-size:12px;min-width:40px;padding:3px 2px}
+ .treeHint{font-size:12px;text-align:center}
+ #adventure .now .ico,#adventure .shortcuts .ico{display:none}
+ .now small{font-size:12px}.now strong{font-size:20px}
+ .tempo b{min-width:24px;font-size:14px}
+ #adventure .tempo button,#adventure .tempo button:first-child{min-width:36px}
+ .agenda{padding-inline:9px}
+ #adventure .shortcuts button{font-size:14px}
+}
+@media(min-width:520px) and (max-height:358px){
+ .treeHint{display:none}
+ .tree-stage{min-height:calc(100dvh - 92px)}
+ .roots{height:max(calc(var(--rows)*69px),calc(100dvh - 96px))}
+ .taskLabel{padding:5px}
+ #adventure .activity{min-height:51px}
+ #adventure .agenda h1{font-size:19px;margin:6px 0}
+ #adventure .shortcuts button{min-height:38px}
+}
+@media(max-width:820px) and (min-height:601px),(max-width:519px){
+ .has-event .roots{height:calc(var(--rows) * (var(--ring) + 29px))}
+ .has-event .tree-stage{padding-top:3px}
+ #adventure .today .tempo button{line-height:1}
+ .tree-stage .branch-scroll{flex-shrink:0}
+ .treeHint{margin-inline:auto}
+}
+
+/* A tela de escolhas mantém o contexto da árvore mesmo em navegadores baixos. */
+@media(max-width:820px) and (min-height:601px),(max-width:519px){
+ .tree-stage{padding-top:7px}
+ .has-event .tree-stage{--ring:clamp(41px,min(12vw,6.1dvh),65px);padding-top:8px;padding-bottom:5px}
+ .has-event .treeHint{display:none}
+ .has-event .encounter .illustration{height:clamp(64px,11.6dvh,130px);min-height:0}
+ .has-event .encounter .stamp{margin-top:8px;line-height:1.2}
+ .has-event .encounter .stamp .portrait{width:34px}
+ #adventure .has-event .encounter h1{margin:8px 0 6px}
+ .has-event .decision-main span{margin-top:1px}
+ .has-event .encounter .decisions{gap:6px}
+ #adventure .has-event .encounter .decision{padding-block:7px;min-height:54px}
+ #adventure .tasks:has(.activity:nth-child(5)) .activity{min-height:clamp(60px,8.5dvh,86px)}
+ .tasks:has(.activity:nth-child(5)) .activity::before{background:linear-gradient(transparent 10%,#10291ed9 81%,#11241efc)}
+}
+@media(max-width:519px) and (max-height:700px){
+ .tree-stage{padding-top:6px;--ring:clamp(40px,6.5dvh,46px)}
+ .treeHint{font-size:12px;margin-top:2px;padding-block:2px}
+ #adventure .agenda h1{font-size:20px;margin:6px 0}
+ #adventure .activity{min-height:clamp(59px,9.8dvh,69px)}
+ .tasks,.shortcuts{gap:6px}
+ .shortcuts{margin-top:6px}
+ .tree-stage .roots{height:max(calc(var(--rows) * (var(--ring) + 25px)),31dvh)}
+ .taskLabel{padding-block:6px}
+ .activity::before{background:linear-gradient(transparent 10%,#10291ee6 83%,#11241efc)}
+ .has-event .encounter .illustration{display:none}
+}
+@media(max-height:358px) and (min-width:520px){
+ #adventure .now strong{font-size:18px}
+ #adventure .today .tempo button{min-height:36px}
+ .today{padding-bottom:2px}
+ #adventure .agenda h1{font-size:18px;margin:4px 0}
+ .tasks,.shortcuts{gap:5px}
+ .shortcuts{margin-top:4px}
+ #adventure .activity{min-height:45px}
+}

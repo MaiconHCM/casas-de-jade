@@ -277,9 +277,9 @@
     txt('Ano '+(Math.floor(s.turn/4)+1),start,cy+11,mobile?13:15,ink,'left');
     if(s.life&&!s.gameOver){
       const bx=touch?111:140,bw=Math.min(210,w-bx-10);
-      box(bx,cy-21,bw,42,'Voltar à história','journey',true);
-      if(w-bx-bw>200)txt('Três decisões avançam uma estação.',bx+bw+20,cy,15,ink,'left','italic',w-bx-bw-34);
-      else if(mobile&&!short)txt('Três decisões avançam uma estação.',w/2,foot+66,14,ink);
+      box(bx,cy-21,bw,42,'Voltar ao dia','journey',true);
+      if(w-bx-bw>200)txt('Dia '+s.life.day+' · '+Life.time(s)+' · Tempo pausado',bx+bw+20,cy,15,ink,'left','italic',w-bx-bw-34);
+      else if(mobile&&!short)txt('Dia '+s.life.day+' · '+Life.time(s)+' · Tempo pausado',w/2,foot+66,14,ink);
       ctx.restore();return {hits,bar,foot,mainRight,yEnd};
     }
     const playX=touch?(tiny?115:mobile?Math.max(125,w/2-66):131):170;

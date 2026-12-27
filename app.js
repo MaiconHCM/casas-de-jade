@@ -15,7 +15,7 @@
       const previous=JSON.parse(localStorage.getItem(slot));
       if(previous?.version===1&&previous.cities?.length===5&&previous.people&&previous.lands&&previous.logs){
         for(const p of previous.people)p.guard??=p.id===previous.chief?previous.soldiers:0;
-        return previous;
+        return Life.migrate(previous);
       }
     }catch{storage=false}
   }
@@ -60,8 +60,67 @@
     if(s.gameOver)return;
     u.running=true;timer=setInterval(next,3600/u.speed);draw();
   }
+  // Ao rodar o relógio, mantenha os botões embaixo do dedo e o foco do teclado.
+  function sync(a,b){
+    if(a.isEqualNode(b))return;
+    if(a.nodeName!==b.nodeName){a.replaceWith(b.cloneNode(true));return}
+    if(a.nodeType===3){a.nodeValue=b.nodeValue;return}
+    for(const k of a.getAttributeNames())if(!b.hasAttribute(k))a.removeAttribute(k);
+    for(const k of b.getAttributeNames())if(a.getAttribute(k)!==b.getAttribute(k))a.setAttribute(k,b.getAttribute(k));
+    for(let i=0;i<b.childNodes.length;i++){
+      if(a.childNodes[i])sync(a.childNodes[i],b.childNodes[i]);
+      else a.appendChild(b.childNodes[i].cloneNode(true));
+    }
+    while(a.childNodes.length>b.childNodes.length)a.lastChild.remove();
+  }
+  function clockPulse(mode){
+    if(!reading()||document.hidden||dialog.open||s.life.event||s.life.result){pause();render();return}
+    const was=s.won,head=s.chief,l=s.life;
+    const fast=!!l.fast,doing=!!l.task;
+    const count=mode==='one'?1:mode==='finish'?l.task.left:fast?Math.max(1,Math.round(24*l.speed)):1;
+    for(let i=0;i<count;i++){
+      if(!Life.tick(s)||s.gameOver||l.event||l.result||(doing&&!l.task)||(fast&&!l.fast)||s.chief!==head||s.won!==was){
+        pause();break;
+      }
+    }
+    if(!l.fast)delete l.fastTotal;
+    complete(was,head);
+    if(l.event){toast.hidden=true;reveal()}
+    else if(doing&&!l.task&&l.last?.note&&$('book')?.scrollHeight>$('book').clientHeight+8){
+      message(l.last.note);
+    }
+  }
+  function roll(){
+    pause();
+    if(!reading()||document.hidden||dialog.open||s.life.event||s.life.result)return;
+    u.running=true;
+    timer=setInterval(clockPulse,s.life.fast?170:3000/s.life.speed);
+    render();
+  }
+  function reveal(){
+    const box=$('book'),story=box?.querySelector('.encounter');
+    if(!box||!story)return;
+    box.scrollTop=0;
+    if(story.getBoundingClientRect().bottom>box.getBoundingClientRect().bottom)
+      box.scrollTop=Math.max(0,Math.min(story.getBoundingClientRect().top-box.getBoundingClientRect().top,story.getBoundingClientRect().bottom-box.getBoundingClientRect().bottom+12));
+  }
+  function contact(id){
+    const b=Bonds.profile(s,id),p=Jade.find(s,id);
+    if(!b)return;
+    u.contact=id;
+    const rows=b.available?b.actions.map(x=>
+      `<button class="conversation" data-action="talk" data-id="${esc(x.key)}" ${x.reason?'disabled':''}>
+        <strong>${esc(x.label)}</strong><small>${esc(x.reason||x.hint)}</small></button>`).join(''):'';
+    modal(p.name,`<div class="member">${face(p,true)}<div><strong>${esc(b.bond)} · ${delta(b.opinion)}</strong>
+      <small>${p.age} anos · ${esc(b.trait)}<br>${p.id===s.chief?'Chefia da Casa':Jade.levels[p.level]}</small></div></div>
+      <h3>${esc(b.status)}${b.available?' · 1 h':''}</h3>
+      ${b.memory?'<p class="recall">'+esc(b.memory)+'</p>':''}
+      ${rows}${b.available?'':'<small>As opções aparecem quando vocês dois estão livres.</small>'}
+      <details><summary>Como funciona a opinião?</summary><p>Uma conversa por pessoa a cada dia. Com +30 de opinião, nasce uma amizade. Abaixo de −24, uma rivalidade. Esses vínculos afetam a lealdade e podem gerar encontros.</p></details>`);
+  }
   function modal(title,content){
-    pause();draw();toast.hidden=true;
+    const wasRunning=u.running;
+    pause();if(reading()&&wasRunning)render();else draw();toast.hidden=true;
     dialog.innerHTML=`<div class="dialog-title"><h2 id="title">${esc(title)}</h2>${button('close','×')}</div>${content}<div id="notice" role="status" class="notice"></div>`;
     dialog.querySelector('[data-action=close]').setAttribute('aria-label','Fechar');
     if(!dialog.open)dialog.showModal();
@@ -151,7 +210,10 @@
     adventure.hidden=!story;board.hidden=controls.hidden=story;
     if(story){
       page.hidden=true;
-      adventure.innerHTML=LifeView.render(s,u.chapter||'journey');
+      const html=LifeView.render(s,u.chapter||'journey',u.running);
+      if(!reset&&adventure.firstChild){
+        const tree=adventure.cloneNode(false);tree.innerHTML=html;sync(adventure,tree);
+      }else adventure.innerHTML=html;
       return;
     }
     adventure.innerHTML='';
@@ -167,6 +229,7 @@
     modal(p.name,`<div class="member">${face(p,true)}<div><strong>${Jade.levels[p.level]} · ${p.progress}%</strong>
       <small>${p.age} anos · ${Jade.elements[p.element]}<br>${m?'Mestre · '+esc(m.name):'Chefia da '+esc(s.name)}</small></div></div>
       <div class="ledger">${[['Talento',p.talent],['Lealdade',p.loyalty+'%'],['Gestão',p.skill],['Propriedades',landCount(p.id)+'/2']].map(([t,v])=>`<div><small>${t}</small><b>${v}</b></div>`).join('')}</div>
+      ${s.life&&member?button('social','Ver relação e conversar',p.id,'primary full'):''}
       ${info('Soldados sob comando',p.guard+' / '+Eco.limit(s,p.id))}
       ${member?`<h3>Fluxo de Qi</h3>${[['guide','Orientar','−8 Qi · +7 cultivo e +2 lealdade'],['free','Autonomia',p.level?'Contribui com 3 Qi por estação':'Cultivo independente'],['take','Exigir','+10 Qi · −9 lealdade e sem treino']].map(([id,t,d])=>`<button class="choice ${p.mode===id?'active':''}" data-action="${id}">${t}<small>${d}</small></button>`).join('')}
       <small>Abaixo de 20 de lealdade, o membro parte com a própria guarda. Ao subir de estágio, quem recebe orientação volta à autonomia.</small>
@@ -187,7 +250,9 @@
     if(reading()){
       const l=s.life;
       modal(s.name,`<p>${esc(Life.hero(s))} · ${l.age} anos · ${Life.time(s)}</p>
-        <p>${Life.adult(s)?'Três decisões avançam uma estação. Entre em Casa para governar.':'Três escolhas por ano. Aos 12, você treina. Aos 18, assume a Casa.'}</p>
+        <p>${Life.day(s)} · 360 dias por ano</p>
+        <p>Escolha uma atividade para começar. O relógio para quando ela termina ou surge um encontro. Use − e + para mudar a velocidade.</p>
+        <p>O ponto verde indica quem pode conversar. ${Life.adult(s)?'Em Governar, administre a Casa. A economia muda a cada 90 dias.':'Aos 12, novas atividades. Aos 18, você assume a Casa.'}</p>
         <small>${storage?'Salvo neste navegador':'Salvamento indisponível'} · ${esc(s.seed)}</small>
         ${button('close','Continuar','','primary full')}
         <div class="actions">${button('checkpoint','Guardar cópia')}${button('restore','Recuperar cópia')}</div>
@@ -196,7 +261,7 @@
       return;
     }
     modal(s.name,`${goal()}<p>Semente <b>${esc(s.seed)}</b> · ${s.people.length} membros · ${s.generation}ª geração</p>
-      ${s.life?button('journey','Voltar à história','','primary full'):button('step','Avançar uma estação','','primary full')}
+      ${s.life?button('journey','Voltar ao dia','','primary full'):button('step','Avançar uma estação','','primary full')}
       <div class="actions">${button('help','Como jogar')}${button('log','Crônica')}${button('roster','Membros')}</div>
       <hr><small>${storage?'A campanha é salva automaticamente neste navegador.':'Armazenamento local indisponível. Esta partida ficará na memória da aba.'}</small>
       <div class="actions">${button('checkpoint','Guardar cópia')}${button('restore','Recuperar cópia')}</div>
@@ -213,7 +278,7 @@
   function help(){
     modal('Como jogar',`${goal()}<h3>Primeira estação</h3><p>Selecione o chefe e cultive até alcançar Alma nascente. Em Domínios, recrute 50 soldados. Visite o Mundo e escolha outra cidade para construir um entreposto. Compare a sua influência com as Casas rivais antes de disputar apoio.</p>
       <h3>Linhagem</h3><p>Toque em um retrato para selecioná-lo e novamente para abrir as decisões. Arraste a árvore para explorar os ramos. A linha verde indica orientação e a vermelha indica cobrança. Use a roda do mouse ou dois dedos para ampliar.</p>
-      <h3>Tempo e sucessão</h3><p>${s.life?'Volte à história. Três decisões avançam uma estação.':'Use o triângulo para iniciar o relógio.'} Quatro estações formam um ano. Cultive para prolongar a vida da chefia. Se ela morrer, a Casa precisará de um sucessor leal com Fundação. Os bens vagos ficam inativos até a nova nomeação.</p>
+      <h3>Tempo e sucessão</h3><p>${s.life?'Em Meu dia, 90 dias formam uma estação.':'Use o triângulo para iniciar o relógio.'} Quatro estações formam um ano. Cultive para prolongar a vida da chefia. Se ela morrer, a Casa precisará de um sucessor leal com Fundação. Os bens vagos ficam inativos até a nova nomeação.</p>
       <h3>Rivais e tropas</h3><p>Ouro paga soldos e construções. Acumule comida e kits para evitar deserções e avarias. O comércio é feito em lotes de 50. Aliar uma cidade concede sua relíquia e fortalece a próxima disputa.</p>${button('close','Entendi','','full primary')}`);
   }
   function complete(oldWin,oldChief){
@@ -222,7 +287,7 @@
     if(s.gameOver){pause();u.tab=0}
     save();render();
     if(!oldWin&&s.won)modal('A Casa ascendeu',`<p>Você garantiu o apoio de três cidades e alcançou a Alma nascente em ${Jade.date(s.turn)}. Sua história pode continuar nas demais cidades.</p>${button('close','Continuar','','primary full')}${button('new','Novo mundo','','full')}`);
-    else if(!s.gameOver&&oldChief!==s.chief)modal('Uma nova geração',`<p>${esc(Jade.chief(s).name)} assumiu a chefia. Visite os domínios para atribuir gestores aos bens vagos.</p>${button('tab','Ver domínios',2,'primary full')}`);
+    else if(!s.gameOver&&oldChief!==s.chief&&s.life?.event!=='selo-da-casa')modal('Uma nova geração',`<p>${esc(Jade.chief(s).name)} assumiu a chefia. Visite os domínios para atribuir gestores aos bens vagos.</p>${button(reading()?'nextDomains':'tab','Ver domínios',2,'primary full')}`);
   }
   function next(){
     if(s.gameOver)return;
@@ -238,18 +303,55 @@
     }
     if(['journey','skills','memories','govern'].includes(a)&&s.life&&!s.gameOver){
       if(a==='govern'&&!Life.adult(s))return;
+      if(a==='govern'&&(s.life.event||s.life.result)){message('Conclua o encontro em Meu dia.');return}
       pause();if(dialog.open)dialog.close();
       toast.hidden=true;u.govern=a==='govern';u.chapter=u.govern?'journey':a;
-      render(true);return;
+      render(true);if(a==='journey')reveal();return;
     }
-    if(a==='choose'||a==='continue'||a==='practice'){
-      if(!reading())return;
-      const success=a==='choose'?Life.choose(s,n):a==='continue'?Life.next(s):Life.train(s,id);
-      if(!success)return;
-      toast.hidden=true;u.chapter='journey';
-      complete(was,head);
-      if(a==='practice')message(Life.skills[id][0]+' · +1 de experiência');
-      return;
+    if(a==='nextDomains'&&reading()&&Life.adult(s)){u.tab=2;execute('govern');return}
+    if(a==='social'&&s.life&&Life.adult(s)){
+      dialog.close();u.govern=false;u.chapter='journey';render(true);contact(n);return;
+    }
+    if(reading()&&(!u.chapter||u.chapter==='journey')){
+      const l=s.life;
+      switch(a){
+        case 'choose':
+          if(!Life.choose(s,n))return;
+          pause();complete(was,head);reveal();return;
+        case 'continue':
+          if(!Life.next(s))return;
+          save();render(true);
+          if(l.task)roll();
+          return;
+        case 'person':contact(n);return;
+        case 'talk':
+          if(!Life.talk(s,u.contact,id))return;
+          dialog.close();complete(was,head);reveal();return;
+        case 'slower':case 'faster':{
+          const value=Life.speeds[Life.speeds.indexOf(l.speed)+(a==='slower'?-1:1)];
+          if(value){l.speed=value;save();if(u.running)roll();else render()}
+          return;
+        }
+        case 'clock':
+          if(u.running){pause();render()}else roll();
+          return;
+        case 'oneHour':pause();clockPulse('one');return;
+        case 'begin':
+          if(Life.begin(s,id)){toast.hidden=true;save();roll()}
+          return;
+        case 'cancelTask':
+          if(Life.cancel(s)){pause();delete l.fastTotal;save();render()}
+          return;
+        case 'finishTask':if(l.task){pause();clockPulse('finish')}return;
+        case 'days':
+          modal('Avançar dias',`<p>${Life.day(s)} · ${Life.time(s)}</p>
+            <p>Deixe o tempo passar sem treinar. O relógio para nos encontros e na mudança de estação.</p>
+            ${[1,7,30,90].map(k=>button('skip',k===90?'Até a próxima estação':k===1?'1 dia':k+' dias',k,'full')).join('')}`);
+          return;
+        case 'skip':
+          if(!Life.runDays(s,n))return;
+          dialog.close();l.fastTotal=l.fast;save();roll();return;
+      }
     }
     if(reading()&&!['menu','close','new','checkpoint','restore','swap'].includes(a))return;
     if(s.life&&['step','speed','play'].includes(a))return;
@@ -339,7 +441,13 @@
     }
     if(dialog.open||e.target.closest('button,input,select'))return;
     if(s.life&&e.key==='Escape'){menu();return}
-    if(s.life)return;
+    if(s.life){
+      if(reading()&&(!u.chapter||u.chapter==='journey')&&!s.life.result&&!s.life.event){
+        const act=({' ':'clock','+':'faster','-':'slower',ArrowRight:'oneHour'})[e.key];
+        if(act){e.preventDefault();execute(act)}
+      }
+      return;
+    }
     if(e.key===' '){e.preventDefault();execute('play')}
     if(e.key==='ArrowRight'){e.preventDefault();execute('step')}
     if(e.key==='Escape')menu();
@@ -388,7 +496,7 @@
     }
   },{passive:false});
   function cancelGesture(){pointers.clear();drag=null;ignoreClick=false}
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelGesture();pause();draw()}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelGesture();pause();render()}});
   function resizeGame(){cancelGesture();draw()}
   window.addEventListener('resize',resizeGame);
   if(window.ResizeObserver)new ResizeObserver(resizeGame).observe(game);
@@ -397,7 +505,7 @@
   }
   Promise.all([load('assets/retratos.webp'),load('assets/vale.webp'),load('assets/yun.webp')]).then(([faces,bg,yun])=>{
     art.yun=yun;
-    art.faces=faces;art.bg=bg;ready=true;render(true);$('boot').hidden=true;
+    art.faces=faces;art.bg=bg;ready=true;render(true);reveal();$('boot').hidden=true;
     if(!save())message('Armazenamento indisponível. Mantenha a aba aberta para jogar.',true);
     if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
       setInterval(()=>{

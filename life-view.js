@@ -1,6 +1,9 @@
 (() => {
   'use strict';
   const paths={
+    play:"M7 4L20 12L7 20Z",pause:"M6 4h3v16H6zM15 4h3v16h-3z",days:"M3 5h18v16H3zM7 3v5M17 3v5M3 11h18M8 16h1M13 16h3",
+    chat:"M21 11a9 8 0 0 1-9 8 10 10 0 0 1-4-.8L3 20l1.5-5A9 8 0 1 1 21 11ZM8 11h.1M12 11h.1M16 11h.1",
+    tree:"M10 3h4v4h-4zM3 17h4v4H3zM10 17h4v4h-4zM17 17h4v4h-4zM12 7v10M5 17v-5h14v5",
     fish:'M3 12Q11 1 18 12Q11 23 3 12ZM18 12L22 7V17ZM8 11h.5M11 7Q13 12 11 17',
     lead:'M4 20V3M4 5C11 0 13 10 21 5L18 10L21 15C14 20 10 10 4 15',
     build:'M3 20l10-10 2 2L5 22ZM9 6l4-4 5 4 4 6-3 3-4-5ZM3 4l2-2 5 5-2 2ZM15 14l6 6-2 2-6-6',
@@ -25,67 +28,133 @@
   const heroFace=s=>s.life.age<12?'boy':s.life.age<16?'junior':s.life.age<18?'heir':'lord';
   const tab=(a,t,k,active)=>'<button data-action="'+a+'" '+(active?'aria-current="page"':'')+'>'+icon(k)+t+'</button>';
   const startButton=(action,t)=>'<button class="advance" data-action="'+action+'">'+t+'</button>';
-  const tip=s=>Life.adult(s)?(s.won?'Você conquistou o vale.':'Ganhe três cidades e alcance Alma nascente.') :
-    s.life.age<12?'Aos 12 anos, você poderá treinar.':s.life.age<16?'Aos 16 anos, você será o herdeiro.':'Aos 18 anos, você vai liderar a Casa.';
-  const stageLabel=s=>Life.day(s)+' · '+s.life.age+' anos';
-  function artwork(s,scene){
-    return `<div class="artwork ${scene}" role="group" aria-label="${({river:'Carpa dourada no lago de lótus',hall:'Salão da Casa',village:'Vila do vale',forest:'Bosque de bambu',kitchen:'Cozinha da família',yard:'Pátio de treino'})[scene]}">
-      <div class="person-badge"><div class="avatar ${heroFace(s)}"></div><div><strong>${escape(Life.hero(s))}</strong><span>${stageLabel(s)}</span></div></div></div>`;
+  const signed=n=>(n>0?'+':'')+n;
+  const say=(s,str)=>escape(Life.substitute(s,str));
+  function portrait(p){
+    return p.young?'<i class="avatar lord"></i>':
+      `<i class="portrait" style="background-position:${p.face%4*100/3}% ${Math.floor(p.face/4)*100/3}%"></i>`;
+  }
+  // Cada ramo ocupa tantas colunas quanto o número de folhas. A criança é
+  // desenhada na linhagem antes de entrar na simulação econômica da Casa.
+  function lineage(s){
+    const me=Life.adult(s)?s.chief:-1,people=[...s.people];
+    if(me===-1)people.splice(6,0,{id:-1,parent:2,name:'Yun'});
+    const nodes=[],links=[];
+    let leaves=0,rows=1;
+    function visit(p,depth){
+      const v={p,depth},children=people.filter(n=>n.parent===p.id);
+      nodes.push(v);rows=Math.max(depth+1,rows);
+      const branch=children.map(n=>visit(n,depth+1));
+      v.x=branch.length?(branch[0].x+branch.at(-1).x)/2:leaves+++.5;
+      for(const n of branch)links.push([v,n]);
+      return v;
+    }
+    const root=visit(Jade.chief(s),0);root.x=leaves/2;
+    for(const v of nodes){v.x=v.x*100/leaves;v.y=(v.depth+.5)*100/rows}
+    const lines=links.map(([a,b])=>`<path vector-effect="non-scaling-stroke" d="M${a.x} ${a.y} L${b.x} ${b.y}"/>`).join('');
+    return `<div class="roots" style="--leaves:${leaves};--rows:${rows}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>`+
+      nodes.map(({p,x,y})=>{
+        const self=p.id===me,profile=self?null:Bonds.profile(s,p.id);
+        const label=self?'Você':p.name,chief=p.id===s.chief;
+        const status=self?'Habilidades':profile.status+' · '+profile.bond;
+        return `<button class="kin ${self?'self':''} ${chief?'elder':''}" data-id="${p.id}" data-action="${self?'skills':'person'}"
+        style="left:${x}%;top:${y}%" aria-label="${escape(p.name)} · ${status}" title="${status}">
+          <span class="rim">${p.id===-1?'<i class="avatar '+heroFace(s)+'"></i>':portrait(p)}
+          ${profile?.available?'<b class="available"></b>':''}
+          ${!self&&['Amizade','Rivalidade'].includes(profile.bond)?'<b class="tie '+(profile.opinion>0?'good':'bad')+'">'+(profile.opinion>0?'♥':'⚔')+'</b>':''}</span>
+          <span class="nameplate">${escape(label)}</span></button>`;
+      }).join('')+'</div>';
+  }
+  function timebar(s,running){
+    const l=s.life,i=Life.speeds.indexOf(l.speed);
+    return `<div class="today"><div class="now">${icon(l.hour>=18||l.hour<6?'moon':'sun')}<div><strong>${Life.time(s)}</strong><small>${Life.day(s)}</small></div></div>
+      <div class="tempo"><button data-action="clock" aria-label="${running?'Pausar':'Iniciar tempo'}" title="${running?'Pausar':'Iniciar tempo'}">${icon(running?'pause':'play')}</button>
+      <button data-action="slower" aria-label="Desacelerar" ${i===0?'disabled':''}>−</button><b>${String(l.speed).replace('.',',')}×</b><button data-action="faster" aria-label="Acelerar" ${i===Life.speeds.length-1?'disabled':''}>+</button></div></div>`;
   }
   function option(s,c,i){
-    const locked=!Life.unlocked(s,c);
-    const note=locked?'Requer '+title(c.need.skill)+' · Nível '+c.need.level:'+'+c.xp+' '+title(c.skill);
+    const locked=!Life.unlocked(s,c),notes=[];
+    if(c.xp)notes.push(Life.level(s,c.skill)>=5?title(c.skill)+' no máximo':(c.chance?c.chance+'% de ':'')+'+'+c.xp+' XP em '+title(c.skill));
+    if(c.opinion)notes.push(signed(c.opinion)+' de opinião');
+    for(const [k,name] of Object.entries(Life.goods))if(c[k])notes.push((c.miss?'Se acertar, ':'')+'+'+c[k]+' '+name);
+    const note=locked?'Requer '+title(c.need.skill)+' · Nível '+c.need.level:notes.join(' · ');
     return `<button class="decision ${c.need?'rare':''}" data-action="choose" data-id="${i}" ${locked?'disabled':''}>
-      <span class="token">${icon(locked?'lock':c.skill)}</span><span class="decision-main"><strong>${escape(c.label)}</strong><span>${note}</span></span>
-      ${locked?'':`<span class="cost">${icon('time')}${Life.duration(s,i)} h</span>`}</button>`;
+      <span class="token">${icon(locked?'lock':c.skill||'chat')}</span><span class="decision-main"><strong>${say(s,c.label)}</strong>${note?'<span>'+note+'</span>':''}</span></button>`;
   }
   function question(s){
     const e=Life.current(s),l=s.life,r=l.result;
-    const period=l.hour<12?'Manhã':l.hour<18?'Tarde':'Noite';
-    const when=`<div class="period">${period}<span class="ticks" aria-label="Decisão ${l.part+1} de 3">${[0,1,2].map(i=>'<i class="'+(i<=l.part?'filled':'')+'"></i>').join('')}</span></div>`;
-    let inner;
-    if(!r){
-      inner=`${when}<h1>${e.title}</h1><p>${e.text}</p><div class="decisions">${e.choices.map((c,i)=>option(s,c,i)).join('')}</div>`;
-    }else{
-      const c=e.choices[r.i],k=c.skill,lv=Life.level(s,k);
-      const goods=['gold','food','qi'].filter(key=>c[key]).map(key=>'+'+c[key]+' '+({gold:'ouro',food:'comida',qi:'Qi'})[key]);
-      const action=l.part!==2?'Continuar':Life.adult(s)?'Próxima estação':l.age===17?'Assumir a Casa':'Crescer para '+(l.age+1)+' anos';
-      inner=`<div class="period">${r.hours} horas depois</div><h1>${e.title}</h1><p>${c.result}</p>
-        <div class="outcome"><span class="token">${icon(k)}</span><div><strong>${title(k)} · Nível ${lv}</strong>
-        <span>${r.up?'Novo nível! ':''}+${c.xp} de experiência${goods.length?' · '+goods.join(' · '):''}</span></div></div>
-        ${l.part===2&&!Life.adult(s)?'<p class="hint">Você vive um dia marcante por ano. '+tip(s)+'</p>':''}
-        ${startButton('continue',action)}`;
+    const who=Jade.find(s,l.actor??r?.person);
+    const art=e?`<div class="illustration ${e.scene}"></div>`:'';
+    const stamp=`<div class="stamp">${who?portrait(who):icon('story')}<span>${Life.day(s)} · ${Life.time(s)}${who&&e?'<br>'+escape(who.name):''}</span></div>`;
+    if(r){
+      const go=l.task?'Retomar atividade':l.fast?'Rever o calendário':'Continuar';
+      return `<div class="encounter finished">${art}${stamp}<h1>${escape(r.title)}</h1><p>${escape(r.text)}</p>
+        ${r.note?'<div class="reward">'+escape(r.note)+'</div>':''}
+        ${startButton('continue',l.task?.key==='sleep'?'Voltar a dormir':go)}</div>`;
     }
-    return `<div class="story-panel">${artwork(s,e.scene)}<div class="writing" aria-live="polite">${inner}</div></div>`;
+    return `<div class="encounter">${art}${stamp}<h1>${say(s,e.title)}</h1><p>${say(s,e.text)}</p>
+      <div class="decisions">${e.choices.map((c,i)=>option(s,c,i)).join('')}</div></div>`;
+  }
+  function plans(s,running){
+    const l=s.life,t=l.task,recent=l.last;
+    if(t||l.fast){
+      const w=t?Life.work[t.key]:null,progress=t?(t.total-t.left)/t.total:1-l.fast/(l.fastTotal||l.fast);
+      return `<div class="doing"><div class="illustration ${w?.scene||'village'}"></div>
+        <h1>${w?.doing||'Avançando os dias'}</h1>
+        <span>${running?'':'Em pausa · '}${t?t.left+' h para terminar':l.fast<24?l.fast+' h restantes':Math.ceil(l.fast/24)+(l.fast>24?' dias restantes':' dia restante')}</span>
+        <progress max="1" value="${progress}"></progress>
+        <div class="taskButtons"><button data-action="cancelTask">${t?'Cancelar':'Parar aqui'}</button>
+        ${t?'<button data-action="finishTask">Concluir agora</button>':''}</div></div>`;
+    }
+    const actions=Object.keys(Life.work).filter(k=>k!=='sleep'&&(Life.work[k].age||8)<=l.age);
+    const night=!actions.some(k=>Life.canBegin(s,k));
+    const sleep=Life.canBegin(s,'sleep');
+    return `<div class="plans">
+      <h1>${night?'Hora de descansar':'O que fazer agora?'}</h1>
+      ${night?'<div class="illustration hall"></div>':
+      '<div class="tasks">'+actions.map(k=>{
+        const w=Life.work[k];
+        return `<button class="activity" data-action="begin" data-id="${k}" ${Life.canBegin(s,k)?'':'disabled'}>
+          <span class="illustration ${w.scene}"></span><span class="taskLabel">${icon(k)}<strong>${w.name}</strong><small>${w.hours} h</small></span></button>`;
+      }).join('')+'</div>'}
+      ${sleep?'<button class="sleep" data-action="begin" data-id="sleep">'+icon('moon')+'Dormir até as 6h</button>':''}
+      <div class="shortcuts"><button data-action="oneHour">${icon('time')} +1 hora</button>
+      <button data-action="days">${icon('days')} Avançar dias</button></div>
+      ${recent?'<div class="recent" role="status">'+escape(recent.title)+' · '+escape(recent.note||'No diário')+'</div>':''}
+      </div>`;
   }
   function skills(s){
-    const l=s.life,can=l.age>=12&&!l.trained&&!l.result;
-    const note=l.age<12?'Escolha o que fazer para aprender. Aos 12 anos, você também pode treinar.':
-      l.trained?'Treino concluído. A próxima prática será no próximo dia.':l.result?'Continue a história antes de treinar.':'Treine uma vez por dia. Cada treino leva 1 hora e dá 1 de experiência.';
-    return `<section class="sheet"><h1>Habilidades</h1><p>${note}</p>
+    const l=s.life;
+    return `<section class="sheet"><h1>Habilidades</h1><p>A primeira prática de uma habilidade de nível 0 rende 1 XP. Depois, a chance é de 30% por atividade.</p>
       <div class="skill-grid">${Object.keys(Life.skills).map(k=>{
         const n=Life.level(s,k),xp=l.xp[k],min=Life.thresholds[n],max=Life.thresholds[n+1];
         const label=n===5?'Nível máximo':(xp-min)+'/'+(max-min)+' XP';
         return `<div class="skill"><span class="token">${icon(k)}</span><div class="skill-body"><strong>${title(k)} · Nv. ${n}</strong>
-        <span>${label}</span><progress max="${max?max-min:1}" value="${max?xp-min:1}"></progress></div>
-        ${can&&n<5?`<button data-action="practice" data-id="${k}" aria-label="Treinar ${title(k)}">Treinar</button>`:''}</div>`
+        <span>${label}</span><progress max="${max?max-min:1}" value="${max?xp-min:1}"></progress></div></div>`;
       }).join('')}</div>
-      <details><summary>O que cada nível vale na chefia?</summary><p>Os ganhos de recursos entram a cada estação.</p>${Object.entries(Life.skills).map(([,v])=>'<p>'+v.join(' · ')+'</p>').join('')}</details>
-      ${startButton('journey','Voltar à história')}</section>`;
+      <details><summary>O que cada nível vale na chefia?</summary><p>Os recursos entram a cada estação.</p>${Object.values(Life.skills).map(v=>'<p>'+v.join(' · ')+'</p>').join('')}</details>
+      ${startButton('journey','Voltar ao dia')}</section>`;
   }
   function memories(s){
     const l=s.life,b=Life.adult(s)?s:l.bag;
-    return `<section class="sheet"><h1>Diário de ${escape(Life.hero(s))}</h1><p>${escape(s.name)} · ${stageLabel(s)}</p>
+    return `<section class="sheet"><h1>Diário de ${escape(Life.hero(s))}</h1><p>${Life.stage(s)} · ${l.age} anos</p>
       <p class="reserve">${b.gold} ouro &nbsp;·&nbsp; ${b.food} comida &nbsp;·&nbsp; ${b.qi} Qi</p>
-      <p>${Life.adult(s)?tip(s):'Aos 18 anos, suas economias vão para a Casa.'}</p>
-      ${l.history.length?l.history.map(r=>`<article><small>${r.age} anos · ${r.hour}h</small><h3>${r.title}</h3><p>${r.text}</p></article>`).join(''):'<p>Suas escolhas ficarão registradas aqui.</p>'}
-      ${startButton('journey','Voltar à história')}</section>`;
+      <p>${Life.adult(s)?'Conquiste três cidades e alcance Alma nascente.':'Aos 12 anos, novas atividades. Aos 18, você assume a Casa.'}</p>
+      ${l.history.length?l.history.map(r=>`<article><small>${r.age} anos · ${r.day?'Dia '+r.day+' · ':''}${r.hour}h</small><h3>${escape(r.title)}</h3>${r.action?'<small>'+escape(r.action)+'</small>':''}${r.text?'<p>'+escape(r.text)+'</p>':''}${r.note?'<strong>'+escape(r.note)+'</strong>':''}</article>`).join(''):'<p>Suas escolhas ficarão registradas aqui.</p>'}
+      ${startButton('journey','Voltar ao dia')}</section>`;
   }
-  function render(s,which){
-    return `<header class="rpg-head"><div class="brand">${icon('seal')}<strong>${escape(s.name==='Casa de Jade'?'Casas de Jade':s.name)}</strong></div><div class="clock">${icon(s.life.hour>=18?'moon':'sun')}${Life.time(s)}</div>
+  function render(s,which='journey',running=false){
+    const l=s.life,busy=l.event||l.result;
+    const home=which!=='journey'?'':`<div class="daily ${busy?'has-event':''}">
+       <section class="tree-stage" aria-label="Árvore da Casa">
+        <div class="branch-scroll">${lineage(s)}</div>
+        <div class="treeHint">${busy?'Tempo pausado':l.task||l.fast?'Toque nos retratos para ver os vínculos':'<b class="available"></b>Toque para conversar com quem está livre'}</div>
+       </section>
+       <section class="agenda">${busy?question(s):timebar(s,running)+plans(s,running)}</section></div>`;
+    return `<header class="rpg-head"><div class="brand">${icon('seal')}<strong>${escape(s.name)}</strong></div>
+      <button class="heroBadge" data-action="skills">${Life.adult(s)?portrait(Jade.chief(s)):'<i class="avatar '+heroFace(s)+'"></i>'}<span>${escape(Life.hero(s))}<small>${l.age} anos</small></span></button>
       <button data-action="menu" aria-label="Menu">${icon('menu')}</button></header>
-      <div id="book" class="book">${which==='skills'?skills(s):which==='memories'?memories(s):question(s)}</div>
-      <nav aria-label="Aventura">${tab('journey','História','story',which==='journey')}${tab('skills','Habilidades','qi',which==='skills')}${tab('memories','Diário','journal',which==='memories')}${Life.adult(s)?tab('govern','Casa','home',false):''}</nav>`;
+      <div id="book" class="book ${which==='journey'?'atHome':''}">${which==='skills'?skills(s):which==='memories'?memories(s):home}</div>
+      <nav aria-label="Aventura">${tab('journey','Meu dia','tree',which==='journey')}${tab('skills','Habilidades','qi',which==='skills')}${tab('memories','Diário','journal',which==='memories')}${Life.adult(s)?tab('govern','Governar','home',false):''}</nav>`;
   }
   globalThis.LifeView={render};
 })();

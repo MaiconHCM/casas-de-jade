@@ -2,18 +2,25 @@
 
 [Jogar no navegador](https://casas-de-jade.magicwatermelon32.chatgpt.site)
 
-RPG narrativo de estratégia e cultivo em português. Yun começa com oito anos, uma vara de pesca e um amigo em apuros. Uma escolha no rio muda o reencontro dos dois no ano seguinte.
+RPG de estratégia e cultivo em português. Yun começa aos 8 anos, às 8h do primeiro dia da primavera. Escolha como passar o dia entre as pessoas da Casa.
 
 ## Primeiros passos
 
-Cada cena tem de duas a quatro escolhas. Veja a habilidade que você vai praticar e quantas horas a decisão leva. Uma opção com cadeado mostra o nível necessário. Sempre há pelo menos duas opções livres.
+- Em **Meu dia**, toque em **Pescar** ou **Construir** para praticar por três horas. **Treinar** e **Cozinhar** duram duas horas. O relógio começa sozinho e para ao terminar. Cancelar preserva o tempo já gasto e encerra a tarefa sem entregar a recompensa final.
+- Toque no triângulo para deixar o tempo correr e nas duas barras para pausar. Os botões **−** e **+** ajustam a velocidade de 0,5× a 8×. A 1×, uma hora leva três segundos. **+1 hora** avança um passo. Ao sair da aba ou abrir uma ficha, o jogo pausa.
+- Uma estação dura 90 dias. A idade muda a cada 360 dias. **Avançar dias** permite esperar por um, sete ou trinta dias ou até a próxima estação. Esse avanço opcional pausa nos encontros e na virada da estação. A partir das 18h, você pode dormir até as 6h.
+- O ponto verde na árvore marca quem está livre para conversar. Toque no retrato para consultar o horário, o traço, a opinião e a última lembrança. Uma conversa leva uma hora e pode acontecer uma vez por dia com cada pessoa. Assuntos mudam conforme vocês se conhecem.
+- **Habilidades** mostra o progresso em oito áreas. Uma prática no nível zero rende 1 XP. Depois, cada conclusão tem 30% de chance de render 1 XP, até o nível 5. **Diário** guarda as últimas 80 lembranças e o saldo de recursos.
 
-- **História** mostra uma situação de cada vez. Toque em uma opção, leia o resultado e continue.
-- **Habilidades** mostra o nível de cada uma das oito habilidades, de 0 a 5. A partir dos 12 anos, pratique uma delas por uma hora, uma vez por dia, antes de decidir.
-- **Diário** guarda as últimas 80 lembranças e mostra suas economias.
-- **Casa** abre aos 18 anos. Você pode voltar à história a qualquer momento.
+## Encontros e vínculos
 
-Durante a infância, jogue um dia marcante por ano, com três decisões. Aos 16, torne-se herdeiro. Aos 18, assuma o selo da Casa com os recursos e talentos que reuniu. O relógio anda de duas a quatro horas por escolha e só avança quando você age. Depois da posse, três decisões passam uma estação. O ano tem quatro estações.
+Há dias tranquilos e dias com um encontro aleatório. Entre 6h e 22h, cada hora de atividade tem 7,5% de chance de sorteio. Em espera, essa chance cai para 0,1% por hora. Dormir não dispara encontros aleatórios. A velocidade muda o tempo de espera entre as horas, sem mudar o sorteio. **Concluir agora** também simula cada hora e respeita essas pausas.
+
+O encontro interrompe o relógio. Leia as duas a quatro opções e escolha. Algumas dependem de uma habilidade ou de um vínculo. Outras só deixam uma lembrança. O jogo indica os efeitos e a chance de receber XP. Quando o ganho de bens depende do mesmo teste, a opção informa isso. Você pode retomar uma atividade de onde parou, sem gastar horas adicionais com a escolha.
+
+A opinião vai de −100 a +100. Uma amizade começa em +30 e permite pedir mantimentos uma vez por semana. A rivalidade começa em −25. Os vínculos afetam lealdade, conselhos e eventos. É possível se desculpar e reconstruir uma relação. Aos 12 anos, Yun pode liderar, comandar, meditar e negociar. Aos 16, vira herdeiro. Aos 18, assume a chefia, mantém as relações e transfere as economias para a Casa. **Governar** abre a administração. A economia avança uma vez por estação.
+
+Para reproduzir um encontro durante a primeira pescaria, crie uma história com a semente `Vale-3` e toque em **Pescar** logo às 8h. Às 9h, decida se vai guardar o lugar de Liu Lian na margem.
 
 ## Como jogar
 
@@ -41,14 +48,14 @@ Cultivar prolonga a vida. Escolha um sucessor com pelo menos Fundação e 50 de 
 
 No menu **☰ → Nova história**, escolha a semente e, se quiser, o nome da Casa. Use `Jade-108` para jogar com o mapa clássico. Uma mesma semente reproduz as cidades, os personagens iniciais, as Casas rivais e os estoques. A cartografia usa seu próprio gerador e abrir o mapa não altera os sorteios da partida.
 
-O progresso é salvo neste navegador quando o armazenamento local está disponível. O menu permite **Guardar cópia** e **Recuperar cópia**. A recuperação troca a campanha ativa pela reserva. Criar um mundo substitui a reserva pela partida anterior. Limpar os dados do navegador ou mudar de endereço pode tornar a partida indisponível. A opção **Abrir campanha anterior** aparece quando existe um salvamento da primeira versão no mesmo navegador. Ela mantém a partida antiga e permite retomar a história pela cópia de reserva.
+A migração das partidas antigas do RPG conserva idade, níveis, recursos e diário. Uma cena antiga que ficou pendente é encerrada na migração. O progresso é salvo neste navegador quando o armazenamento local está disponível. O menu permite **Guardar cópia** e **Recuperar cópia**. A recuperação troca a campanha ativa pela reserva. Criar um mundo substitui a reserva pela partida anterior. Limpar os dados do navegador ou mudar de endereço pode tornar a partida indisponível. A opção **Abrir campanha anterior** aparece quando existe um salvamento da primeira versão no mesmo navegador. Ela mantém a partida antiga e permite retomar a história pela cópia de reserva.
 
 ## Desenvolvimento
 
 Use Node.js 18 ou mais recente para os testes e a distribuição. Não há pacotes para instalar.
 
 ```sh
-node --test tests.cjs life.test.cjs
+node --test tests.cjs life.test.cjs relations.test.cjs
 node pack.cjs
 ```
 
@@ -56,8 +63,9 @@ O segundo comando cria `dist/Casas-de-Jade.html` com os scripts, os estilos e as
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| `life.js` e `stories.js` | Relógio, 39 cenas, habilidades, sorteios e herança |
-| `life-view.js` e `life.css` | Leitura, escolhas, treino e diário |
+| `life.js` e `stories.js` | Relógio, 57 encontros, 156 escolhas, habilidades, sorteios e herança |
+| `relations.js` | Horários, 24 assuntos, opinião, memórias e vínculos |
+| `life-view.js` e `life.css` | Árvore interativa, atividades, encontros e diário |
 | `game.js` | Semente, personagens, vínculos, cultivo, sucessão, influência e vitória |
 | `economy.js` | Produção, preços, tropas, comandantes e compras dos rivais |
 | `map.js` | Geração e desenho do mapa em SVG |
