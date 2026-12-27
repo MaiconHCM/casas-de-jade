@@ -6,6 +6,8 @@ Jogo de estratégia e cultivo para uma pessoa, em português. Você lidera uma C
 
 Abra `index.html` em um navegador atualizado com a pasta `assets` e os arquivos do projeto ao lado. O jogo funciona offline, sem instalação. No celular, use de preferência a versão em arquivo único descrita abaixo.
 
+**No celular**, jogue em pé ou deitado. Use os botões de zoom ou a pinça de dois dedos e arraste a árvore. O botão com a mira restaura a visão inicial. Em telas verticais, use **Guarda** e **Bens** para alternar entre tropas e propriedades. Em **Mundo**, toque numa cidade e use **Mapa** para retornar. A partida é local a cada navegador e endereço.
+
 A campanha começa pausada. Na primeira partida, selecione Shen Yun e use **Cultivar** duas vezes. Em **Domínios**, recrute 50 soldados e confira a previsão da próxima estação. Em **Mundo**, escolha uma segunda cidade e construa um entreposto. Antes de disputar o apoio do conselho, compare sua influência com a da Casa rival mais forte.
 
 - **Linhagem** — toque em um retrato para selecioná-lo e toque de novo para abrir as decisões. Arraste a árvore e use a roda do mouse ou dois dedos para ampliar. A linha verde indica orientação e a vermelha indica cobrança de Qi.

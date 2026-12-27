@@ -81,8 +81,8 @@
     return `<div class="map-area"><div class="map-holder">${worldMap(s,i)}</div>${cityPicks()}
       <div class="paper"><div class="spread"><h2>${esc(s.name)}</h2>${button('new','Novo mundo')}</div>${goal()}
       <small>Semente · ${esc(s.seed)}</small></div></div>
-      <section class="paper" id="town"><h2>${esc(c.name)}</h2>
-      <p>${i===s.home?'Sede da sua Casa · ':''}${num(c.civilians)} civis · ${own} propriedades ativas</p>
+      <section class="paper" id="town"><div class="town-head"><h2>${esc(c.name)}</h2>${button('top','Mapa','','jump')}</div>
+      <p>${i===s.home?'Sede da sua Casa · ':''}${num(c.civilians)} civis · ${own} ${own===1?"propriedade ativa":"propriedades ativas"}</p>
       ${c.houses.map(h=>`<div class="member">${face(h)}<div><strong>${esc(h.name)}</strong><small>${esc(h.leader)} · ${h.soldiers} soldados</small></div><b>${h.power}</b></div>`).join('')}
       <h3>Conselho local</h3>${info('Sua influência',strength)}${info('Maior rival',opposition)}
       <small>O conselho considera tropas equipadas, moral, cultivo, imóveis ativos na cidade e o apoio de outras cidades.</small>
@@ -102,7 +102,7 @@
     const available=Jade.find(s,u.commander)||s.people.find(p=>p.guard<Eco.limit(s,p.id));
     const commanders=selected=>s.people.map(p=>`<option value="${p.id}" ${p.id===selected?'selected':''}>${esc(p.name)} · ${p.guard}/${Eco.limit(s,p.id)} · ${p.loyalty}%</option>`).join('');
     const excess=s.people.filter(p=>p.guard>Eco.limit(s,p.id));
-    return `<section class="paper"><div class="spread"><h2>Domínios da Casa</h2>${button('build','Construir','','primary')}</div>
+    return `<section class="paper"><div class="spread"><h2>Domínios da Casa</h2><div class="actions tools">${button('guard','Guarda','','jump')}${button('build','Construir','','primary')}</div></div>
       <p>Até dois bens por pessoa. A gestão e a lealdade afetam a produção. Sem gestor, o bem fica inativo.</p>
       ${s.lands.map((l,i)=>{
         const m=Jade.find(s,l.manager);
@@ -113,7 +113,7 @@
       <h3>Relíquias da Casa</h3>
       ${s.claims.length?s.claims.map(i=>info(s.cities[i].relic,'+8 Qi')).join(''):'<p>Conquiste o apoio de uma cidade para receber sua relíquia.</p>'}
       ${button('tab','Ver cidades',1,'full')}</section>
-      <section class="paper"><h2>Guarda da Casa</h2>
+      <section class="paper" id="guard"><div class="town-head"><h2>Guarda da Casa</h2>${button('top','Bens','','jump')}</div>
       ${info('Soldados',s.soldiers+' / '+e.capacity)}${info('Moral',s.morale+'%',s.morale<50)}
       ${info('Avarias',s.broken,s.broken>0)}${info('Forjas',e.repair+' kits por estação')}
       ${info('Força efetiva',Math.round(Eco.strength(s)))}
@@ -240,8 +240,12 @@
       case 'person':personPanel();return;
       case 'center':resetView();draw();return;
       case 'in':case 'out':u.zoom=Math.min(2,Math.max(.52,u.zoom*(a==='in'?1.16:1/1.16)));draw();return;
+      case 'top':page.scrollTop=0;return;
+      case 'guard':$('guard')?.scrollIntoView({block:'start'});return;
       case 'city':u.city=n;render();
-        if(u.tab===1&&game.clientWidth<800)$('town')?.scrollIntoView({block:'nearest'});return;
+        if(u.tab===1&&game.clientWidth<800&&!(game.clientWidth>=520&&game.clientHeight<606))
+          $('town')?.scrollIntoView({block:'start'});
+        return;
       case 'build':buildPanel();return;
       case 'construct':{
         if($('owner').selectedIndex<0||!$('owner').value){message('Todos os membros já administram dois bens.',true);return}
@@ -296,37 +300,53 @@
     if(e.key==='Escape')menu();
   });
   const pointers=new Map();
-  const span=()=>{const [a,b]=Array.from(pointers.values());return Math.hypot(a.x-b.x,a.y-b.y)};
+  function gesture(){
+    const [a,b=a]=pointers.values();
+    const {left,top}=game.getBoundingClientRect();
+    return {x:(a.x+b.x)/2-left-dims.mainRight/2,y:(a.y+b.y)/2-top-(dims.bar+dims.yEnd)/2,
+      span:Math.hypot(a.x-b.x,a.y-b.y),dx:u.dx,dy:u.dy,zoom:u.zoom};
+  }
   controls.addEventListener('pointerdown',e=>{
-    ignoreClick=false;
-    if(!dims||s.gameOver||u.tab!==0)return;
+    if(!pointers.size)ignoreClick=false;
+    if(!dims||s.gameOver||u.tab!==0||pointers.size>=2)return;
     const {left,top}=game.getBoundingClientRect();
     if(e.clientY-top<dims.bar||e.clientY-top>dims.yEnd||e.clientX-left>dims.mainRight)return;
+    if(['in','out','center'].includes(e.target.dataset?.action))return;
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    drag={x:e.clientX,y:e.clientY,dx:u.dx,dy:u.dy,zoom:u.zoom,span:pointers.size>1?span():0};
+    drag=gesture();
+    if(pointers.size>1)ignoreClick=true;
   });
   window.addEventListener('pointermove',e=>{
     if(!drag||!pointers.has(e.pointerId))return;
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const now=gesture();
     if(pointers.size>1){
-      u.zoom=Math.min(2,Math.max(.52,drag.zoom*span()/Math.max(1,drag.span)));ignoreClick=true;
+      u.zoom=Math.min(2,Math.max(.52,drag.zoom*now.span/Math.max(1,drag.span)));
+      u.dx=now.x-(drag.x-drag.dx)*u.zoom/drag.zoom;
+      u.dy=now.y-(drag.y-drag.dy)*u.zoom/drag.zoom;
+      ignoreClick=true;
     }else{
-      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-      if(Math.hypot(dx,dy)<6)return;
+      const dx=now.x-drag.x,dy=now.y-drag.y;
+      if(!ignoreClick&&Math.hypot(dx,dy)<7)return;
       u.dx=drag.dx+dx;u.dy=drag.dy+dy;ignoreClick=true;
     }
+    if(!controls.hasPointerCapture?.(e.pointerId))controls.setPointerCapture?.(e.pointerId);
     draw();
   });
   for(const ev of ['pointerup','pointercancel'])window.addEventListener(ev,e=>{
-    pointers.delete(e.pointerId);drag=null;
+    if(!pointers.delete(e.pointerId))return;
+    drag=pointers.size?gesture():null;
   });
   controls.addEventListener('wheel',e=>{
     if(u.tab===0&&!s.gameOver&&game.clientHeight<=window.innerHeight+2){
       e.preventDefault();execute(e.deltaY<0?'in':'out');
     }
   },{passive:false});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();draw()}});
-  window.addEventListener('resize',draw);
+  function cancelGesture(){pointers.clear();drag=null;ignoreClick=false}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelGesture();pause();draw()}});
+  function resizeGame(){cancelGesture();draw()}
+  window.addEventListener('resize',resizeGame);
+  if(window.ResizeObserver)new ResizeObserver(resizeGame).observe(game);
   function load(url){
     return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=url});
   }

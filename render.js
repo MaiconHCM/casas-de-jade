@@ -29,7 +29,8 @@
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const pathCache=new Map();
   function paint(ctx,w,h,s,u,art){
-    const mobile=w<800, tiny=w<365, hits=[];
+    const wide=w>=520&&h<606, mobile=w<800&&!wide, tiny=w<365, touch=mobile||wide;
+    const short=mobile&&h<685, hits=[];
     const button=(x,y,bw,bh,action,label,id='')=>hits.push({x,y,w:bw,h:bh,action,label,id});
     function rect(x,y,bw,bh,color){ctx.fillStyle=color;ctx.fillRect(x,y,bw,bh)}
     function stroke(x,y,bw,bh,color,sw=1){ctx.lineWidth=sw;ctx.strokeStyle=color;ctx.strokeRect(x,y,bw,bh)}
@@ -107,35 +108,35 @@
         icon('M-6 4L-7 -4L-3 0L0 -6L3 0L7 -4L6 4Z',a,b,1,'#fee39d','#fee39d',1);
       }
     }
-    const top=mobile?82:62,navH=mobile?40:47,bar=top+navH;
-    const foot=h-(mobile?86:62);
-    const mainRight=mobile?w:w-clamp(w*.247,265,385);
-    const yEnd=mobile?foot-104:foot;
+    const top=wide?44:mobile?80:62,navH=touch?44:47,bar=top+navH;
+    const foot=h-(wide?50:mobile?(short?54:88):62);
+    const mainRight=mobile?w:w-(wide?clamp(w*.29,176,260):clamp(w*.247,265,385));
+    const yEnd=mobile?foot-(short?98:108):foot;
     const sceneH=yEnd-bar;
     const base=art.bg;
     ctx.save();ctx.imageSmoothingQuality="high";rect(0,0,w,h,ivory);ctx.drawImage(base,0,0,w,h);
     // Margens de leitura do cabeçalho e do calendário.
     rect(0,0,w,top,'#fffaece0');line(0,top,w,top,'#9e783f');
-    const lx=mobile?26:41,ly=mobile?23:31;
+    const lx=wide?21:mobile?26:41,ly=touch?22:31;
     ctx.save();ctx.translate(lx,ly);ctx.rotate(-Math.PI/4);
-    for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);icon('M-1 -3V-15H-12V-6H-7V-10',0,0,mobile?.76:1.06,'#194c3f',null,3)}
+    for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);icon('M-1 -3V-15H-12V-6H-7V-10',0,0,wide?.65:mobile?.76:1.06,'#194c3f',null,3)}
     ctx.restore();
-    txt('Casas de Jade',mobile?51:79,ly+1,mobile?24:clamp(w*.028,26,37),ink,'left','bold');
+    txt('Casas de Jade',wide?42:mobile?51:79,ly+1,wide?18:mobile?24:clamp(w*.028,26,37),ink,'left','bold',wide?121:mobile?w-111:9999);
     icon('menu',w-27,ly,.94,jade,null,2);button(w-51,0,51,mobile?44:top,'menu','Menu da campanha');
-    const rw=mobile?w:Math.min(w-354,635),rx=mobile?0:w-rw-57,ry=mobile?62:ly;
+    const rw=mobile?w:Math.min(w-(wide?224:354),635),rx=mobile?0:w-rw-51,ry=mobile?61:ly;
     [['coin',s.gold,'Ouro'],['grain',s.food,'Comida'],['helm',s.soldiers,'Soldados'],['crystal',s.qi,'Qi']].forEach(([sym,val,n],i)=>{
-      const block=rw/4,x=rx+block*(i+.5),k=mobile?.75:1.06,b=x-block*.31;
+      const block=rw/4,x=rx+block*(i+.5),k=touch?.78:1.06,b=x-block*.31;
       if(i)line(x-block/2,ry-10,x-block/2,ry+10,'#af8a50b3');
       if(i===0){circle(b,ry,14*k,'#e3aa43','#81521a',1.3);circle(b,ry,11*k,null,'#ffed8a',1.5)}
       icon(sym,b,ry,k,['#81521a','#a56a15','#494439','#167062'][i],['#ffe895','#e7ab3e','#938774','#5bd7ba'][i],1.45);
-      txt(num(val),x+12*k,ry+1,mobile?(tiny?14:16):21,ink,'center','bold',block*.58);
-      button(x-block/2,ry-17,block,34,'balances',n+' — '+val);
+      txt(num(val),x+12*k,ry+1,touch?(tiny?14:16):21,ink,'center','bold',block*.58);
+      button(x-block/2,mobile?42:ry-22,block,mobile?38:44,'balances',n+' — '+val);
     });
     rect(0,top,w,navH,'#fff7e7d7');line(0,bar,w,bar,'#c0a274');
     const nw=Math.min(w,735)/4;
     ['Linhagem','Mundo','Domínios','Mercado'].forEach((t,i)=>{
       const x=w/2+(i-1.5)*nw;
-      txt(t,x,top+navH/2,mobile?(tiny?14:16):21,i===u.tab?jade:ink,'center',i===u.tab?'bold':'normal',nw-6);
+      txt(t,x,top+navH/2,touch?(tiny?14:17):21,i===u.tab?jade:ink,'center',i===u.tab?'bold':'normal',nw-6);
       if(i===u.tab){line(x-nw*.39,bar-2,x+nw*.39,bar-2,gold,2.4);gem(x,bar-2,4)}
       button(x-nw/2,top,nw,navH,'tab',t,i);
     });
@@ -159,19 +160,20 @@
         return n;
       }
       const root=branch(Jade.chief(s),0);
-      const rowCount=deep+1,rowH=Math.max(mobile?96:142,HH/Math.max(2,rowCount));
-      const naturalW=Math.max(WW,leaf*(mobile?78:130)), naturalH=rowH*rowCount;
+      const rowCount=deep+1,compact=touch&&HH<282, mini=compact&&HH<210;
+      const rowH=Math.max(touch?(mini?52:compact?69:94):142,HH/Math.max(2,rowCount));
+      const naturalW=Math.max(WW,leaf*(touch?78:130)), naturalH=rowH*rowCount;
       const halfGap=naturalW/leaf/2;
       const zoom=u.zoom;
       const maxX=Math.max(0,(naturalW*zoom-WW)/2+12),maxY=Math.max(0,(naturalH*zoom-HH)/2+8);
       u.dx=clamp(u.dx,-maxX,maxX);u.dy=clamp(u.dy,-maxY,maxY);
       const x0=WW/2+u.dx,y0=yy+HH/2+u.dy;
-      const small=mobile?11:13.5,big=mobile?15:19;
-      const labelH=mobile?38:49;
-      const baseR=Math.min(halfGap-8,(rowH-labelH-25)/2,mobile?44:76,WW*.098);
+      const small=touch?12:13.5,big=touch?(compact?13:15):19;
+      const labelH=mini?0:compact?23:touch?38:49;
+      const baseR=Math.min(halfGap-8,(rowH-labelH-(compact?17:23))/2,touch?47:76,WW*.104);
       nodes.forEach(n=>{
         const {d}=n;
-        const r=n.r=Math.max(16,Math.min((rowH-labelH-18)/2,baseR*(d===0?1.19:d===1?.95:.85)));
+        const r=n.r=Math.max(mini?14:17,Math.min((rowH-labelH-18)/2,baseR*(d===0?1.19:d===1?.95:.85)));
         n.x=((n.slot+.5)*naturalW/leaf-naturalW/2);
         if(rowCount===3&&leaf===4&&root.kids.length===3&&d===1)n.x=(root.kids.indexOf(n)-1)*naturalW*.303;
         // A raiz fica no centro mesmo quando um dos ramos tem mais descendentes.
@@ -197,32 +199,43 @@
       for(const n of nodes){
         const q=n.p,{x,y,r}=n;
         portrait(q,x,y,r,p.id===q.id);
-        const nameY=y+r+(mobile?18:23),max=halfGap*2-5;
-        txt(q.name,x,nameY,big+(n===root?2:0),ink,'center','bold',max,true);
-        txt(Jade.levels[q.level],x,nameY+(mobile?14:18),small,jade,'center','bold',max,true);
-        const X=x0+x*zoom,Y=y0+y*zoom,bw=Math.min((r*2+24)*zoom,halfGap*2*zoom);
-        const l=Math.max(0,X-bw/2),t=Math.max(bar,Y-(r+6)*zoom);
-        const right=Math.min(WW,X+bw/2),bottom=Math.min(yEnd,y0+n.bottom*zoom);
+        const nameY=y+r+(touch?18:23),max=halfGap*2-5;
+        if(!mini)txt(q.name,x,nameY,big+(n===root?2:0),ink,'center','bold',max,true);
+        if(!compact)txt(Jade.levels[q.level],x,nameY+(touch?14:18),small,jade,'center','bold',max,true);
+        const X=x0+x*zoom,Y=y0+y*zoom,bw=Math.min(Math.max(44,(r*2+24)*zoom),halfGap*2*zoom);
+        const l=Math.max(0,X-bw/2),t=Math.max(bar,Y-Math.max(22,(r+6)*zoom));
+        const right=Math.min(WW,X+bw/2),bottom=Math.min(yEnd,Math.max(Y+22,y0+n.bottom*zoom));
         if(right>l&&bottom>t)button(l,t,right-l,bottom-t,'select',q.name+', '+Jade.levels[q.level],q.id);
       }
       ctx.restore();
       const controlY=bar+24;
-      const controls=mobile?[['center','Recentrar','center']]:[['−','Diminuir','out'],['center','Recentrar','center'],['+','Ampliar','in']];
+      const controls=[['−','Diminuir','out'],['center','Recentrar','center'],['+','Ampliar','in']];
       controls.forEach(([sym,label,action],i)=>{
-        const x=24+i*35;
-        circle(x,controlY,15,'#fff6e0ed','#99834d',1);
-        if(sym==='center')icon(sym,x,controlY,.62,jade);else txt(sym,x,controlY,20,jade);
-        button(x-17,controlY-18,34,36,action,label)
+        const x=touch?[WW-70,25,WW-25][i]:24+i*35;
+        circle(x,controlY,touch?17:15,'#fff6e0ed','#99834d',1);
+        if(sym==='center')icon(sym,x,controlY,.74,jade);else txt(sym,x,controlY,21,jade);
+        const half=touch?22:17;
+        button(x-half,controlY-half,half*2,half*2,action,label)
       });
-      if(mobile){
-        rect(0,yEnd,w,104,'#fff6e4ee');line(0,yEnd,w,yEnd,gold);
-        const edge=w*.54;
+      if(wide){
+        const bx=mainRight+7,bw=w-bx-7,by=bar+6,bh=foot-by-6,cx=bx+bw/2;
+        rect(bx,by,bw,bh,'#fff7e8ed');frame(bx,by,bw,bh);
+        const room=Math.max(26,bh-101);
+        txt(p.name,cx,by+room*.32,clamp(room*.3,16,23),jade,'center','bold',bw-18);
+        if(room>51)txt(Jade.levels[p.level]+' · '+p.progress+'%',cx,by+room*.7,14,ink,'center','bold',bw-18);
+        if(room>100)txt(p.age+' anos  ·  '+(p.id===s.chief?'Chefia':'Lealdade '+p.loyalty+'%'),cx,by+room*.9,13,olive,'center','sans',bw-18);
+        const bhit=Math.min(44,Math.max(32,(bh-37)/2));
+        box(bx+10,by+bh-14-bhit*2,bw-20,bhit,'Cultivar','train',true,'lotus');
+        box(bx+10,by+bh-9-bhit,bw-20,bhit,'Ver membro','person');
+      }else if(mobile){
+        const card=foot-yEnd,edge=Math.round(w*.54);
+        rect(0,yEnd,w,card,'#fff6e4ee');line(0,yEnd,w,yEnd,gold);
         txt(p.name,15,yEnd+24,21,jade,'left','bold',edge-20);
         txt(Jade.levels[p.level]+'  ·  '+p.progress+'%',15,yEnd+49,14,ink,'left','bold',edge-19);
         txt(p.age+' anos  ·  '+(p.id===s.chief?'Chefia':'Lealdade '+p.loyalty+'%'),15,yEnd+76,13,olive,'left','sans',edge-18);
-        button(0,yEnd,edge,104,'person','Ver '+p.name);
-        box(edge,yEnd+8,w-edge-11,41,'Cultivar','train',true,'lotus');
-        box(edge,yEnd+55,w-edge-11,40,'Ver membro','person',false);
+        button(0,yEnd,edge,card,'person','Ver '+p.name);
+        box(edge,yEnd+card/2-46,w-edge-10,44,'Cultivar','train',true,'lotus');
+        box(edge,yEnd+card/2+2,w-edge-10,44,'Ver membro','person',false);
       }else{
         const x=mainRight+6,y=bar+16,bw=w-x-20,bh=foot-y-14,cx=x+bw/2,inner=bw-42;
         const k=clamp(bh/660,.50,1.15);
@@ -259,23 +272,26 @@
       }
     }
     rect(0,foot,w,h-foot,'#fff6e6f2');line(0,foot,w,foot,gold,1);line(0,foot+3,w,foot+3,'#c8a66b87');
-    const cy=foot+(mobile?27:32),start=mobile?13:25;
-    txt(Jade.seasons[s.turn%4],start,cy-8,mobile?15:18,jade,'left','bold');
+    const cy=foot+(wide?26:mobile?27:32),start=touch?12:25;
+    txt(Jade.seasons[s.turn%4],start,cy-8,touch?15:18,jade,'left','bold',tiny?77:touch?89:125);
     txt('Ano '+(Math.floor(s.turn/4)+1),start,cy+11,mobile?13:15,ink,'left');
-    const playX=mobile?(tiny?119:132):170;
+    const playX=touch?(tiny?115:mobile?Math.max(125,w/2-66):131):170;
     circle(playX,cy,18,jade,gold,1.6);circle(playX,cy,15,null,'#d5be78');
     icon(u.running?'pause':'play',playX,cy,.78,ivory,ivory);
-    button(playX-21,cy-21,42,42,'play',u.running?'Pausar':'Iniciar tempo');
-    const speedW=mobile?(tiny?32:37):42;
+    button(playX-22,cy-22,44,44,'play',u.running?'Pausar':'Iniciar tempo');
+    const speedW=mobile?clamp((w-playX-76)/3,35,46):44;
     [1,2,4].forEach((a,i)=>{
       const left=playX+27+i*speedW;
       if(u.speed===a)rect(left,cy-15,speedW,30,'#eddcb3');
       stroke(left,cy-15,speedW,30,u.speed===a?gold:'#c0ab80');
       txt(a+'×',left+speedW/2,cy+1,15,ink,'center',u.speed===a?'bold':'normal');
-      button(left,cy-19,speedW,38,'speed','Velocidade '+a+' vezes',a)
+      button(left,cy-22,speedW,44,'speed','Velocidade '+a+' vezes',a)
     });
     const next=playX+27+speedW*3+25;
-    icon('next',next,cy,.78,jade,null,2.25);button(next-20,cy-21,40,42,'step','Avançar uma estação');
+    icon('next',next,cy,.78,jade,null,2.25);button(next-22,cy-22,44,44,'step','Avançar uma estação');
+    if(short){
+      button(0,foot,playX-25,h-foot,'log','Ver crônica');
+    }else{
     const logX=mobile?15:next+36,logY=mobile?foot+66:cy;
     if(!mobile)line(logX-14,cy-15,logX-14,cy+15,gold);
     icon('scroll',logX+10,logY,.75,darkGold);
@@ -287,6 +303,7 @@
     };
     txt(ellipsis(s.logs[0]?.text||'',w-logX-42),logX+29,logY,mobile?13:15,ink,'left','italic',w-logX-40);
     button(logX,logY-18,w-logX,36,'log','Ver crônica');
+    }
     ctx.restore();
     return {hits,bar,foot,mainRight,yEnd};
   }
