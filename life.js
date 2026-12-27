@@ -45,6 +45,20 @@
       met:false,fast:0,pendingPeriod:false,bonds:{},speed:1,practiced:{},last:null,follow:false,
       xp:Object.fromEntries(Object.keys(skills).map(k=>[k,0])),bag:{gold:0,food:0,qi:0},
       rng:(s.rng^2386019)>>>0,origin:null};
+    return household(s);
+  }
+  function household(s){
+    const l=s.life;
+    if(!l)return s;
+    l.news??=[];
+    l.target??=null;
+    l.invites??={rng:(l.rng^0x9453a2e7)>>>0,last:null};
+    Bonds.ensure(s);
+    for(const id in l.bonds)if(!Jade.find(s,Number(id)))delete l.bonds[id];
+    if(l.focus==='social'&&!Bonds.focus(s,l.target)){
+      l.focus=l.target=null;
+      l.streak=0;
+    }
     return s;
   }
   function oldPeriod(hour){
@@ -53,7 +67,7 @@
   }
   function migrate(s){
     const l=s.life;
-    if(!l||l.period!=null)return s;
+    if(!l||l.period!=null)return household(s);
     if(l.day==null){
       // Prólogo original com três decisões por ano. Os ganhos já foram pagos.
       for(const k in skills){
@@ -76,7 +90,7 @@
       if(item.hour!=null){item.period=oldPeriod(item.hour);delete item.hour}
       item.title=item.title.replace(/ · [0-9]+ h$/,'');
     }
-    return s;
+    return household(s);
   }
   function random(l){
     l.rng=(Math.imul(1664525,l.rng)+1013904223)>>>0;
@@ -112,6 +126,24 @@
     if(xp)notes.push('+'+xp+' XP em '+skills[k][0]+(level(s,k)>before?' · Nível '+level(s,k):''));
     return xp;
   }
+  // Uma pessoa mais experiente ajuda a entender a técnica ao praticar em dupla.
+  function chanceFor(s,c){
+    if(!c.join)return c.chance;
+    const partner=Bonds.routine(s,s.life.actor);
+    const advantage=(partner?.level||0)-level(s,c.skill);
+    return c.chance+5*Math.max(0,advantage);
+  }
+  function share(s,id,change,text,notes){
+    const old=Bonds.profile(s,id);
+    if(!old)return;
+    const delta=Bonds.adjust(s,id,change,text);
+    const link=s.life.bonds[id];
+    link.last=Bonds.stamp(s.life);
+    Bonds.remember(s,id,text);
+    if(delta)notes.push((delta>0?'+':'')+delta+' de opinião');
+    const bond=Bonds.profile(s,id).bond;
+    if(bond!==old.bond)notes.push(bond);
+  }
   function choose(s,i){
     const l=s.life;
     if(!l||s.gameOver||l.result||!Number.isInteger(i))return false;
@@ -119,16 +151,22 @@
     if(!c||!unlocked(s,c))return false;
     if(e.id==='carpa'){l.origin=i;l.follow=true}
     if(['bo','volta'].includes(e.id))l.follow=false;
-    const success=c.chance==null||random(l)*100<c.chance;
+    const success=c.chance==null||random(l)*100<chanceFor(s,c);
     const text=substitute(s,(!success&&c.miss)||c.result),notes=[];
     const xp=earn(s,c.skill,success?c.xp:0,notes);
     if(!success)notes.push('Sem ganho de XP');
     if(success||!c.miss)reward(s,c,notes);
-    if(l.actor!=null){
+    if(e.company&&c.join&&l.actor!=null){
+      share(s,l.actor,c.opinion,text,notes);
+      if(Bonds.learn(s,l.actor,e.activity))notes.push(Jade.find(s,l.actor).name+' ganhou 1 XP em '+skills[e.activity][0]);
+    }else if(e.social&&l.actor!=null){
+      share(s,l.actor,c.opinion||0,text,notes);
+    }else if(!e.company&&l.actor!=null){
       const change=Bonds.adjust(s,l.actor,c.opinion||0,text);
       if(change)notes.push((change>0?'+':'')+change+' de opinião');
     }
     l.result={i,title:substitute(s,e.title),action:substitute(s,c.label),text,xp,success,rarity:e.rarity,note:notes.join(' · ')};
+    if(l.actor!=null)l.result.with=Jade.find(s,l.actor)?.name;
     record(s,l.result);
     return true;
   }
@@ -136,14 +174,16 @@
     const l=s.life;
     if(!l||s.gameOver||!l.result)return false;
     if(l.event)l.seen=[l.event,...l.seen.filter(id=>id!==l.event)].slice(0,25);
+    const occupied=l.actor??l.result.person??null;
     l.actor=l.event=l.result=null;
-    if(l.pendingPeriod)advance(s);
+    if(l.pendingPeriod)advance(s,occupied);
     return true;
   }
   function talk(s,id,key){
     if(!open(s)||s.life.fast)return false;
     const r=Bonds.interact(s,id,key);
     if(!r)return false;
+    Bonds.remember(s,id,r.text);
     s.life.pendingPeriod=true;
     s.life.result={...r,person:id};
     record(s,s.life.result);
@@ -157,13 +197,21 @@
     // A troca feita durante o descanso só produz efeito pela manhã.
     if(s.life.focus!==key)s.life.streak=0;
     s.life.focus=key;
+    s.life.target=null;
     s.life.fast=0;
+    return true;
+  }
+  function approach(s,id){
+    if(!open(s)||!Bonds.focus(s,id))return false;
+    const l=s.life;
+    if(l.target!==id)l.streak=0;
+    l.target=id;l.focus='social';l.fast=0;
     return true;
   }
   function cancel(s){
     if(!open(s)||(!s.life.focus&&!s.life.fast))return false;
     if(s.life.fast)s.life.fast=0;
-    else {s.life.focus=null;s.life.streak=0}
+    else {s.life.focus=null;s.life.target=null;s.life.streak=0}
     return true;
   }
   function runDays(s,days){
@@ -193,13 +241,17 @@
     const l=s.life,context={...s,life:{...l,fast:0}};
     const persons=s.people.map(p=>({id:p.id,info:Bonds.profile(context,p.id)})).filter(p=>p.info?.available);
     const actors=e=>persons.filter(p=>!e.bond||p.info.bond===e.bond);
-    const eligible=JadeStories.filter(e=>e.minAge<=l.age&&(!adult(s)||e.minAge>=16||e.bond||e.activity)
+    const eligible=JadeStories.filter(e=>!e.social&&!e.company&&e.minAge<=l.age&&(!adult(s)||e.minAge>=16||e.bond||e.activity)
       &&(!e.activity||e.activity===key)&&(!e.text.includes('{nome}')||actors(e).length)
       &&(!e.once||(e.id==='carpa'&&l.origin==null)||(l.follow&&e.id===(l.origin===1?'bo':'volta'))));
     const special=eligible.filter(e=>e.bond&&!l.seen.slice(0,5).includes(e.id));
     let pool=eligible.filter(e=>!e.bond&&(key?e.activity===key:!e.activity));
     if(special.length&&random(l)<.12)pool=special;
     if(!pool.length)return;
+    const e=story(l,pool);
+    encounter(l,e,e.text.includes('{nome}')?pick(l,actors(e)).id:null);
+  }
+  function story(l,pool){
     // Sortear a categoria antes da cena mantém o peso dos raros estável
     // mesmo se um ofício ganhar mais histórias que os outros.
     const tiers=Object.keys(odds).filter(k=>pool.some(e=>e.rarity===k));
@@ -207,9 +259,46 @@
     const rarity=tiers.find(k=>(roll-=odds[k])<0);
     pool=pool.filter(e=>e.rarity===rarity);
     const fresh=pool.filter(e=>!l.seen.includes(e.id));
-    const e=fresh.length?pick(l,fresh):pool.sort((a,b)=>l.seen.indexOf(b.id)-l.seen.indexOf(a.id))[0];
-    if(e.text.includes('{nome}'))l.actor=pick(l,actors(e)).id;
-    l.event=e.id;l.met=true;l.pendingPeriod=true;
+    return fresh.length?pick(l,fresh):pool.sort((a,b)=>l.seen.indexOf(b.id)-l.seen.indexOf(a.id))[0];
+  }
+  function encounter(l,e,id){
+    l.actor=id;l.event=e.id;l.met=true;l.pendingPeriod=true;
+  }
+  // Convites usam um sorteio à parte. Um encontro já sorteado tem prioridade.
+  function invite(s){
+    const l=s.life,r=l.invites,day=l.routines.days+(l.period===0?1:0);
+    if(r.last!=null&&day-r.last<4)return;
+    const candidates=[];
+    for(const p of s.people){
+      if(Bonds.focus(s,p.id)!==l.focus||!Bonds.freeNow(s,p.id))continue;
+      const n=l.bonds[p.id]?.opinion||0;
+      if(n<=-25)continue;
+      candidates.push(p.id);
+      if(n>=30)candidates.push(p.id);
+    }
+    if(!candidates.length)return;
+    const rate=r.last==null ? .10 : eventChance(l)*.55;
+    if(random(r)>=rate)return;
+    r.last=day;
+    encounter(l,JadeStories.find(e=>e.company&&e.activity===l.focus),pick(r,candidates));
+  }
+  // O foco de aproximação ocupa o lugar de um ofício. As conversas comuns
+  // entram direto no diário, e só as cenas com escolhas interrompem o tempo.
+  function visit(s){
+    const l=s.life,id=l.target;
+    if(!Bonds.freeNow(s,id))return null;
+    l.practiced.social=true;
+    if(!l.met&&random(l)<1-(1-eventChance(l))**3){
+      encounter(l,story(l,JadeStories.filter(e=>e.social&&e.minAge<=l.age)),id);
+    }else{
+      const [action,text]=Bonds.topic(s,id),p=Jade.find(s,id),notes=[];
+      const opinion=Bonds.profile(s,id).opinion;
+      share(s,id,opinion<30?3:1,text,notes);
+      const link=l.bonds[id];
+      link.talks=(link.talks||0)+1;
+      if(notes.length)record(s,{title:p.name,action,text,note:notes.join(' · ')});
+    }
+    return id;
   }
   function inherit(s){
     const old=Jade.chief(s),l=s.life;
@@ -225,6 +314,23 @@
     Jade.log(s,'Yun recebeu o selo e assumiu a chefia da '+s.name+'.');
     l.event='selo-da-casa';l.met=true;
   }
+  function succeed(s){
+    const l=s.life,successor=l.routines.members[s.chief];
+    // A chefia mantém o legado e leva consigo o aprendizado e os vínculos
+    // pessoais que tinha com os demais membros antes da sucessão.
+    if(successor){
+      for(const k in skills)l.xp[k]=Math.max(l.xp[k],successor.xp[k]);
+      updateBonuses(s);
+    }
+    for(const p of s.people){
+      if(p.id===s.chief)continue;
+      p.loyalty=Math.max(0,Math.min(100,p.loyalty-(l.bonds[p.id]?.bonus||0)));
+    }
+    l.bonds={};
+    for(const {a,b,opinion,memory} of Object.values(l.routines.links)){
+      if(a===s.chief||b===s.chief)Bonds.adjust(s,a===s.chief?b:a,opinion,memory);
+    }
+  }
   function dawn(s){
     const l=s.life;
     if(l.focus&&l.practiced[l.focus])l.streak++;
@@ -236,16 +342,26 @@
       Jade.turn(s);
       if(s.gameOver)return;
       l.age=Jade.chief(s).age;
-      if(prev!==s.chief)l.bonds={};
+      if(prev!==s.chief)succeed(s);
     }else if(l.day===1){
       l.age++;
       for(const p of s.people)p.age++;
       if(adult(s))inherit(s);
     }
+    const wasSocial=l.focus==='social';
+    household(s);
     record(s,{title:season(s)+' · '+l.age+' anos',note:l.day===1?'Feliz aniversário!':'Nova estação'});
+    if(wasSocial&&!l.focus)record(s,{title:'Aproximação encerrada',note:'Escolha outro foco'});
   }
-  function advance(s){
+  function advance(s,occupied=null){
     const l=s.life;
+    // Chegamos aqui uma vez por período, inclusive ao carregar uma decisão.
+    if(!resting(s)){
+      for(const item of Bonds.simulate(s,occupied)){
+        l.news.unshift({age:l.age,day:l.day,period:l.period,...item});
+        if(l.news.length>20)l.news.pop();
+      }
+    }
     l.pendingPeriod=false;
     if(l.fast)l.fast--;
     l.period=(l.period+1)%periods.length;
@@ -254,16 +370,21 @@
   function tick(s){
     if(!open(s))return false;
     const l=s.life;
+    let occupied=null;
     if(!resting(s)){
-      if(l.focus)practice(s,l.focus);
-      if(!l.met&&random(l)<eventChance(l))draw(s,l.focus);
+      if(l.focus==='social')occupied=visit(s);
+      else{
+        if(l.focus)practice(s,l.focus);
+        if(!l.met&&random(l)<eventChance(l))draw(s,l.focus);
+        if(l.focus&&!l.met)invite(s);
+      }
       // O encontro ocorre no período da prática já paga. Continuar apenas
       // fecha este período, sem repetir o sorteio ou pagar de novo.
       if(l.event)return true;
     }
-    advance(s);
+    advance(s,occupied);
     return true;
   }
   globalThis.Life={start,migrate,current,level,thresholds,skills,choose,next,adult,unlocked,hero,stage,day,time,season,
-    periods,resting,rarities,odds,practiceChance,eventChance,reserves,begin,canBegin,work,random,gain,talk,tick,runDays,cancel,speeds,substitute,goods};
+    periods,resting,rarities,odds,practiceChance,eventChance,reserves,begin,canBegin,approach,chanceFor,work,random,gain,talk,tick,runDays,cancel,speeds,substitute,goods};
 })();

@@ -122,12 +122,11 @@
     const rows=b.available?b.actions.map(x=>
       `<button class="conversation" data-action="talk" data-id="${esc(x.key)}" ${x.reason?'disabled':''}>
         <strong>${esc(x.label)}</strong><small>${esc(x.reason||x.hint)}</small></button>`).join(''):'';
-    modal(p.name,`<div class="member">${face(p,true)}<div><strong>${esc(b.bond)} · ${delta(b.opinion)}</strong>
-      <small>${p.age} anos · ${esc(b.trait)}<br>${p.id===s.chief?'Chefia da Casa':Jade.levels[p.level]}</small></div></div>
+    modal(p.name,`${LifeView.socialCard(s,id)}
       <h3>${esc(b.status)}${b.available?' · 1 período':''}</h3>
       ${b.memory?'<p class="recall">'+esc(b.memory)+'</p>':''}
-      ${rows}${b.available?'':'<small>As opções aparecem quando vocês dois estão livres.</small>'}
-      <details><summary>Como funciona a opinião?</summary><p>Uma conversa por pessoa a cada dia. Com +30 de opinião, nasce uma amizade. Abaixo de −24, uma rivalidade. Esses vínculos afetam a lealdade e podem gerar encontros.</p></details>`);
+      ${rows}
+      <details><summary>Como funciona a opinião?</summary><p>Uma conversa por pessoa a cada dia. Com +30 de opinião, nasce uma amizade. Abaixo de −24, uma rivalidade. Os vínculos afetam a lealdade e podem gerar encontros.</p></details>`);
   }
   function modal(title,content){
     const wasRunning=u.running;
@@ -265,7 +264,9 @@
         <p>${Life.day(s)} · 360 dias por ano</p>
         <p>Toque numa atividade para manter o foco. Ele se repete até você trocar ou tirar. Use − e + para mudar o ritmo.</p>
         <p>Pratique de manhã, ao meio-dia, à tarde e ao pôr do sol. À noite e de madrugada, o descanso é automático.</p>
-        <p>O ponto verde indica quem pode conversar. ${Life.adult(s)?'Em Governar, administre a Casa. A economia muda a cada 90 dias.':'Aos 12, novas atividades. Aos 18, você assume a Casa.'}</p>
+        <p>O símbolo no retrato mostra o foco de cada pessoa. O ponto verde indica quem pode conversar agora. Toque em um retrato e escolha <b>Aproximar-se</b> para fortalecer o vínculo todos os dias.</p>
+        <p>Quem pratica o mesmo ofício pode convidar você. Em <b>Diário</b>, abra <b>Na Casa</b> para ver os encontros dos outros membros.</p>
+        <p>${Life.adult(s)?'Em Governar, administre a Casa. A economia muda a cada 90 dias.':'Aos 12, novas atividades. Aos 18, você assume a Casa.'}</p>
         <small>${storage?'Salvo neste navegador':'Salvamento indisponível'} · ${esc(s.seed)}</small>
         ${button('close','Continuar','','primary full')}
         <div class="actions">${button('checkpoint','Guardar cópia')}${button('restore','Recuperar cópia')}</div>
@@ -342,6 +343,9 @@
           return;
         }
         case 'person':contact(n);return;
+        case 'approach':
+          if(n!==u.contact||!Life.approach(s,n))return;
+          dialog.close();save();roll();return;
         case 'talk':
           if(!Life.talk(s,u.contact,id))return;
           u.resume=u.contactResume;dialog.close();complete(was,head);return;
@@ -362,7 +366,7 @@
           return;
         case 'days':
           modal('Avançar dias',`<p>${Life.day(s)} · ${Life.time(s)}</p>
-            <p>${l.focus?'O foco em '+Life.skills[l.focus][0]+' continua.':'Você está sem foco.'} O avanço para nos encontros e na mudança de estação.</p>
+            <p>${l.target!=null?'A aproximação com '+esc(Jade.find(s,l.target).name)+' continua.':l.focus?'O foco em '+Life.skills[l.focus][0]+' continua.':'Você está sem foco.'} O avanço para nos encontros e na mudança de estação.</p>
             ${[1,7,30,90].map(k=>button('skip',k===90?'Até a próxima estação':k===1?'1 dia':k+' dias',k,'full')).join('')}`);
           return;
         case 'skip':
@@ -429,6 +433,7 @@
     }
     if(!result.ok){message(result.msg,true);return}
     if(dialog.open)dialog.close();
+    if(a==='join'&&s.life)Bonds.ensure(s);
     Jade.log(s,result.msg);complete(was,head);
     if(!dialog.open)message(result.msg);
   }

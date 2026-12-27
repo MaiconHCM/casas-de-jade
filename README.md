@@ -14,11 +14,31 @@ RPG de estratégia e cultivo em português. Yun começa aos 8 anos, na primeira 
 - **Habilidades** mostra o progresso em oito áreas. A primeira prática rende 1 XP. Nos níveis de 1 a 4, a chance de receber 1 XP por prática é de 25%, 12%, 7% e 3%, respectivamente. O máximo é o nível 5.
 - **Diário** guarda as últimas 80 lembranças e o saldo de recursos. Cada ofício que produz recursos faz uma entrega por dia. Antes da chefia, a prática pode acumular até 400 de ouro, 180 de comida e 160 de Qi. Os prêmios das escolhas podem passar desses limites.
 
+## A vida da Casa
+
+O símbolo em cada retrato indica o foco atual. Ele fica verde quando vocês praticam a mesma atividade. Abra o retrato para conferir o nível e o progresso. Em **Habilidades e vínculos da Casa**, veja as outras habilidades e como a pessoa se dá com os demais.
+
+Cada membro pratica quando está livre e revê o foco depois de 12 a 26 práticas. A especialidade e os interesses de colegas próximos influenciam a escolha. Quem pratica junto pode aprender, criar uma amizade ou iniciar uma rivalidade. Em **Diário**, abra **Na Casa** para ver as 20 últimas interações entre os membros. Elas acontecem sem interromper seu dia.
+
+### Aproximar-se de alguém
+
+Toque no retrato e em **Aproximar-se**. Esse foco substitui o ofício atual e procura a pessoa uma vez ao dia, no primeiro período livre. Você pode escolher alguém que está de serviço ou dormindo. O retrato fica destacado e o jogo espera a pessoa ficar livre. Mude para outra pessoa ou escolha uma atividade quando quiser.
+
+Uma conversa automática comum rende 3 pontos de opinião antes da amizade e 1 depois, até +100. Histórias com escolhas podem mudar esse resultado. Uma conversa manual e um convite aceito também contam como o encontro do dia com aquela pessoa. Se ela deixar a Casa, o foco termina.
+
+### Companhias durante o trabalho
+
+Alguém livre com o mesmo foco pode aparecer e pedir para participar da prática. Amigos têm preferência e rivais não fazem convites. Aceitar rende opinião e 1 XP ao parceiro até o nível máximo. A chance de você ganhar XP extra aumenta em 5 pontos percentuais por nível de vantagem do parceiro. Recusar preserva o vínculo e o foco.
+
+Para experimentar, crie uma história com a semente `Lago-0` e escolha **Pescar** na primeira manhã. Su Tao chega com uma vara e um pote de grilos. Depois, toque no retrato dele para acompanhar o progresso ou iniciar a aproximação.
+
 ## Encontros e vínculos
 
-Há 95 encontros, dos quais 74 são próprios de uma atividade. Ao sortear um encontro de atividade, o jogo escolhe primeiro a raridade. Quando as três categorias estão disponíveis, os pesos são 68% para comuns, 25% para incomuns e 7% para raros. As histórias inéditas têm prioridade dentro da categoria. Amizades e rivalidades também podem gerar encontros.
+Há 113 encontros com 295 escolhas. São 74 histórias de atividade, oito convites para praticar em dupla, dez cenas de aproximação e 21 encontros gerais ou de vínculo. Ao sortear um encontro de atividade, o jogo escolhe primeiro a raridade. Quando as três categorias estão disponíveis, os pesos são 68% para comuns, 25% para incomuns e 7% para raros. As histórias inéditas têm prioridade dentro da categoria. Amizades e rivalidades também podem gerar encontros.
 
-Pode haver dias tranquilos e no máximo um encontro aleatório por dia. Durante os primeiros sete dias com um foco, a chance por período ativo é de 9%. Do oitavo ao trigésimo dia, cai para 3%. Depois, fica em 1,5%. Trocar de foco reinicia a sequência. Sem foco, a chance é de 0,5%. Durante o descanso, não há sorteios. Alterar a velocidade não muda as probabilidades.
+Pode haver dias tranquilos e no máximo um encontro aleatório por dia. Nos primeiros sete dias com um ofício, a chance de uma história por período ativo é de 9%. Do oitavo ao trigésimo dia, cai para 3%. Depois, fica em 1,5%. Trocar de foco reinicia a sequência. Sem foco, a chance é de 0,5%. Durante o descanso, não há sorteios. Alterar a velocidade não muda as probabilidades.
+
+Um convite só pode aparecer se o período não tiver gerado outra história. A chance inicial é de 10% quando há um parceiro disponível. Depois, há pelo menos quatro dias entre convites e a chance corresponde a 55% da chance de uma história do ofício. A aproximação tem um único sorteio por conversa, com probabilidade equivalente a três tentativas da mesma duração de foco.
 
 O encontro aparece no centro da tela e pausa o jogo. Há de duas a quatro opções. Algumas exigem habilidade ou vínculo. Outras só deixam uma lembrança. As opções indicam os efeitos e a chance de receber XP. Depois de responder, escolha **Retomar foco** ou **Ficar em pausa**. A resposta encerra o período da prática sem cobrar outro.
 
@@ -46,20 +66,20 @@ Recrutar 50 soldados custa 150 de ouro e 50 kits. Cada soldado consome uma unida
 
 Abaixo de 70 de lealdade, o gestor retém parte da produção e a guarda dele perde força. Abaixo de 20, ele deixa a Casa com a própria guarda. Exigir Qi dá um retorno imediato a cada estação, mas põe em risco a lealdade. Orientar alguém consome Qi e acelera seu cultivo.
 
-Cultivar prolonga a vida. Escolha um sucessor com pelo menos Fundação e 50 de lealdade. Se a chefia morrer, o sucessor elegível assume a guarda do antecessor. Na falta de uma indicação válida, assume o membro elegível de maior estágio, com desempate por lealdade. Sem sucessor, a campanha termina. Os bens ficam vagos até nova nomeação. As habilidades permanecem como legado da Casa depois da sucessão.
+Cultivar prolonga a vida. Escolha um sucessor com pelo menos Fundação e 50 de lealdade. Se a chefia morrer, o sucessor elegível assume a guarda do antecessor. Na falta de uma indicação válida, assume o membro elegível de maior estágio, com desempate por lealdade. Sem sucessor, a campanha termina. Os bens ficam vagos até nova nomeação. O sucessor assume com seus vínculos pessoais. Em cada habilidade, mantém a maior experiência entre a que já tinha e o legado da Casa.
 
 ## Gerar outro mundo e salvar
 
 No menu **☰ → Nova história**, escolha a semente e, se quiser, o nome da Casa. Use `Jade-108` para jogar com o mapa clássico. Uma mesma semente reproduz as cidades, os personagens iniciais, as Casas rivais e os estoques. A cartografia usa seu próprio gerador e abrir o mapa não altera os sorteios da partida.
 
-A migração do RPG conserva idade, níveis, recursos e diário. Na versão com horas, a atividade em andamento vira um foco pausado e o encontro pendente permanece disponível. Só o antigo prólogo de três decisões por ano encerra cenas pendentes. O tempo não avança com o jogo fechado. O progresso é salvo neste navegador quando o armazenamento local está disponível. O menu permite **Guardar cópia** e **Recuperar cópia**. A recuperação troca a campanha ativa pela reserva. Criar um mundo substitui a reserva pela partida anterior. Limpar os dados do navegador ou mudar de endereço pode tornar a partida indisponível. A opção **Abrir campanha anterior** aparece quando existe um salvamento da primeira versão no mesmo navegador. Ela mantém a partida antiga e permite retomar a história pela cópia de reserva.
+A migração do RPG conserva idade, níveis, recursos e diário. Partidas da versão 4 recebem as novas rotinas ao abrir, preservando o foco, os vínculos e as decisões pendentes. Na versão com horas, a atividade em andamento vira um foco pausado e o encontro pendente permanece disponível. Só o antigo prólogo de três decisões por ano encerra cenas pendentes. O tempo não avança com o jogo fechado. O progresso é salvo neste navegador quando o armazenamento local está disponível. O menu permite **Guardar cópia** e **Recuperar cópia**. A recuperação troca a campanha ativa pela reserva. Criar um mundo substitui a reserva pela partida anterior. Limpar os dados do navegador ou mudar de endereço pode tornar a partida indisponível. A opção **Abrir campanha anterior** aparece quando existe um salvamento da primeira versão no mesmo navegador. Ela mantém a partida antiga e permite retomar a história pela cópia de reserva.
 
 ## Desenvolvimento
 
 Use Node.js 18 ou mais recente para os testes e a distribuição. Não há pacotes para instalar.
 
 ```sh
-node --test tests.cjs life.test.cjs relations.test.cjs
+node --test tests.cjs life.test.cjs relations.test.cjs rotina.test.cjs social.test.cjs
 node pack.cjs
 ```
 
@@ -67,8 +87,8 @@ O segundo comando cria `dist/Casas-de-Jade.html` com os scripts, os estilos e as
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| `life.js` e `stories.js` | Períodos, focos, 95 encontros, 249 escolhas, habilidades, sorteios e herança |
-| `relations.js` | Disponibilidade, 24 assuntos, opinião, memórias e vínculos |
+| `life.js` e `stories.js` | Períodos, focos, 113 encontros, 295 escolhas, habilidades, sorteios e herança |
+| `relations.js` | Rotinas, habilidades dos membros, encontros em dupla, 24 assuntos, opinião e vínculos |
 | `life-view.js` e `life.css` | Árvore interativa, atividades, encontros e diário |
 | `game.js` | Semente, personagens, vínculos, cultivo, sucessão, influência e vitória |
 | `economy.js` | Produção, preços, tropas, comandantes e compras dos rivais |

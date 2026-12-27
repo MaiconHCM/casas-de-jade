@@ -47,11 +47,11 @@
   }
   // Usada também para desenhar a árvore. Consultar é gratuito e não altera
   // os sorteios. Uma conversa pode ocupar o lugar da prática de um período.
-  function availability(s,p,r) {
+  function availability(s,p,r,ignoreFast=false) {
     const l=s.life;
     if(s.gameOver)return 'A campanha terminou';
     if(l.event||l.result)return 'Conclua o encontro';
-    if(l.fast)return 'Encerre o avanço dos dias';
+    if(l.fast&&!ignoreFast)return 'Encerre o avanço dos dias';
     const [start,end,job]=duty(s,p);
     const freeAt=['pela manhã','ao meio-dia','à tarde','ao pôr do sol'];
     const tomorrow='amanhã '+freeAt[start===0?end:0];
@@ -146,5 +146,162 @@
     if(before!==p.loyalty)notes.push(signed(p.loyalty-before)+' de lealdade');
     return {title:p.name,text,note:notes.join(' · ')||'Sem mudanças'};
   }
-  globalThis.Bonds={profile,interact,adjust};
+  function topic(s,id) {
+    const p=target(s,id);
+    return p ? [...subject(p,s.life.bonds?.[id]||{})] : null;
+  }
+  function freeNow(s,id){
+    const p=target(s,id);
+    return !!p&&!availability(s,p,s.life.bonds?.[id]||{},true);
+  }
+  function focus(s,id){
+    return target(s,id) ? s.life.routines?.members[id]?.focus??null : null;
+  }
+
+  // A vida da Casa usa sua própria sequência de sorteios. Abrir um retrato,
+  // contratar um discípulo ou mudar o foco não muda a sorte do jogador.
+  const basic=['fish','cook','build','duel'];
+  const specialty=p=>traits[p.face%traits.length][1];
+  const roll=state=>Life.random(state);
+  const pick=(state,options)=>options[Math.floor(roll(state)*options.length)];
+  const rank=xp=>Life.thresholds.filter(min=>xp>=min).length-1;
+  const duration=state=>12+Math.floor(roll(state)*15);
+  const free=(s,p,period)=>{
+    const [start,end]=duty(s,p);
+    return period<start||period>=end;
+  };
+
+  // Distribui os quatro ofícios entre quem pode receber Yun de manhã.
+  // As especialidades têm prioridade e pelo menos uma dupla pratica junta.
+  function firstMorning(s,state,people){
+    const available=people.filter(p=>free(s,p,0));
+    for(const key of basic){
+      if(!available.length)break;
+      const p=available.find(p=>specialty(p)===key)
+        ||available.find(p=>!basic.includes(specialty(p))&&p.id!==s.chief)
+        ||available[0];
+      state.members[p.id].focus=key;
+      available.splice(available.indexOf(p),1);
+    }
+    if(available.length&&!available.some(p=>basic.includes(specialty(p)))){
+      const partner=available.find(p=>p.id!==s.chief)||available[0];
+      state.members[partner.id].focus='fish';
+    }
+  }
+  function ensure(s){
+    const l=s.life;
+    if(!l)return s;
+    const first=!l.routines;
+    const state=l.routines??={rng:(s.rng^0x8173f1b5)>>>0,members:{},links:{},days:0,lastMeeting:null};
+    const people=s.people.filter(p=>!Life.adult(s)||p.id!==s.chief);
+    const live=new Set(people.map(p=>p.id));
+    for(const id in state.members)if(!live.has(Number(id)))delete state.members[id];
+    for(const key in state.links){
+      const link=state.links[key];
+      if(!live.has(link.a)||!live.has(link.b))delete state.links[key];
+    }
+    for(const p of people){
+      if(state.members[p.id])continue;
+      const focus=specialty(p),xp=Object.fromEntries(Object.keys(Life.skills).map(k=>[k,0]));
+      xp[focus]=Life.thresholds[Math.min(3,1+p.level)];
+      state.members[p.id]={focus,xp,memory:'',remaining:duration(state)};
+    }
+    if(first)firstMorning(s,state,people);
+    return s;
+  }
+
+  // Cada dupla tem uma única opinião mútua, independente da opinião sobre Yun.
+  function routine(s,id){
+    const state=s.life?.routines,r=state?.members[id];
+    if(!r||!target(s,id))return null;
+    const peers=[];
+    for(const key in state.links){
+      const {a,b,opinion,memory}=state.links[key];
+      if(a===id||b===id)peers.push({id:a===id?b:a,opinion,bond:relation(opinion),memory});
+    }
+    peers.sort((a,b)=>Math.abs(b.opinion)-Math.abs(a.opinion)||a.id-b.id);
+    return {focus:r.focus,xp:{...r.xp},level:rank(r.xp[r.focus]),memory:r.memory,peers};
+  }
+  function learn(s,id,skill,amount=1){
+    const r=s.life?.routines?.members[id];
+    if(!r||!target(s,id)||!Object.hasOwn(Life.skills,skill)||!Number.isInteger(amount)||amount<=0)return 0;
+    const add=Math.min(amount,Life.thresholds.at(-1)-r.xp[skill]);
+    r.xp[skill]+=add;
+    return add;
+  }
+  function remember(s,id,text){
+    const r=s.life?.routines?.members[id];
+    if(!r||!target(s,id)||!text)return false;
+    r.memory=text;
+    return true;
+  }
+
+  const scenes={
+    fish:['pescaram na mesma canoa','trocaram iscas no rio','embaraçaram as linhas e discutiram'],
+    cook:['fizeram bolinhos de arroz','prepararam uma sopa para a Casa','se desentenderam sobre o tempero'],
+    build:['repararam a ponte','ergueram um abrigo de bambu','discutiram sobre a planta da ponte'],
+    duel:['treinaram com espadas de madeira','trocaram golpes no pátio','contestaram o resultado de um duelo'],
+    lead:['organizaram um mutirão','resolveram uma disputa na vila','brigaram pela liderança do grupo'],
+    command:['conduziram a marcha da guarda','planejaram a ronda do vale','discordaram sobre a defesa do portão'],
+    qi:['meditaram junto à cachoeira','treinaram a respiração no bosque','disputaram um lugar no santuário'],
+    trade:['montaram uma banca de frutas','negociaram seda na feira','discutiram a divisão do lucro']
+  };
+  const opposites={Fogo:'Água',Água:'Fogo',Metal:'Madeira',Madeira:'Metal'};
+  const pairKey=(p,q)=>Math.min(p.id,q.id)+'-'+Math.max(p.id,q.id);
+  function meet(s,state,p,q){
+    const a=Math.min(p.id,q.id),b=Math.max(p.id,q.id);
+    const link=state.links[pairKey(p,q)]??={a,b,opinion:0};
+    const left=state.members[p.id],right=state.members[q.id],key=left.focus;
+    const before=link.opinion;
+    // Afinidade elemental e desavenças antigas alteram as chances de atrito.
+    const opposing=opposites[Jade.elements[p.element]]===Jade.elements[q.element];
+    const conflict=p.element===q.element ? .21 : opposing ? .47 : .34;
+    const clash=roll(state)<conflict+(before<=-10 ? .08 : before>=30 ? -.05 : 0);
+    const delta=clash ? -4 : 3;
+    const phrase=scenes[key][clash ? 2 : roll(state)<.5 ? 0 : 1];
+    const text=p.name+' e '+q.name+' '+phrase+'.';
+    link.opinion=Math.max(-100,Math.min(100,before+delta));
+    link.memory=left.memory=right.memory=text;
+    link.last=state.lastMeeting=state.days;
+    // Um colega mais experiente às vezes ensina algo ao outro.
+    const gap=rank(left.xp[key])-rank(right.xp[key]);
+    if(!clash&&gap&&roll(state)<.25)learn(s,gap>0?q.id:p.id,key);
+    return {a,b,text,delta:link.opinion-before};
+  }
+  function changeFocus(state,p){
+    const r=state.members[p.id],options=Object.keys(Life.skills);
+    options.push(specialty(p),specialty(p),specialty(p));
+    for(const k in state.links){
+      const {a,b,opinion}=state.links[k];
+      if(opinion>=10&&(p.id===a||p.id===b))options.push(state.members[p.id===a?b:a].focus);
+    }
+    const next=options.filter(k=>k!==r.focus&&r.xp[k]<Life.thresholds.at(-1));
+    r.focus=pick(state,next.length?next:options);
+    r.remaining=duration(state);
+  }
+  function simulate(s,occupiedId=null){
+    const l=s.life;
+    if(!l||s.gameOver||Life.resting(s))return [];
+    if(!l.routines)ensure(s);
+    const state=l.routines,active=[],pairs=[],events=[];
+    // Um contador próprio não volta atrás se a chefia mudar de idade.
+    if(l.period===0)state.days++;
+    const social=state.lastMeeting!==state.days;
+    for(const p of s.people){
+      const r=state.members[p.id];
+      if(!r||p.id===occupiedId||(Life.adult(s)&&p.id===s.chief)||!free(s,p,l.period))continue;
+      const key=r.focus,chance=Life.practiceChance[rank(r.xp[key])];
+      if(chance===100||chance>0&&roll(state)*100<chance)learn(s,p.id,key);
+      if(social)for(const q of active){
+        if(state.members[q.id].focus!==key)continue;
+        const last=state.links[pairKey(p,q)]?.last;
+        if(last==null||state.days-last>=4)pairs.push([p,q]);
+      }
+      active.push(p);
+    }
+    if(pairs.length&&roll(state)<.30)events.push(meet(s,state,...pick(state,pairs)));
+    for(const p of active)if(--state.members[p.id].remaining<=0)changeFocus(state,p);
+    return events;
+  }
+  globalThis.Bonds={profile,interact,adjust,topic,stamp,freeNow,focus,ensure,routine,learn,remember,simulate};
 })();

@@ -62,10 +62,12 @@
       nodes.map(({p,x,y})=>{
         const self=p.id===me,profile=self?null:Bonds.profile(s,p.id);
         const label=self?'Você':p.name,chief=p.id===s.chief;
-        const status=self?'Habilidades':profile.status+' · '+profile.bond;
-        return `<button class="kin ${self?'self':''} ${chief?'elder':''}" data-id="${p.id}" data-action="${self?'skills':'person'}"
+        const focus=self?null:Bonds.focus(s,p.id),chosen=!self&&p.id===s.life.target;
+        const status=self?'Habilidades':(chosen?'Seu foco · ':'')+(focus?title(focus)+' · ':'')+profile.status+' · '+profile.bond;
+        return `<button class="kin ${self?'self':''} ${chief?'elder':''} ${chosen?'favored':''}" data-id="${p.id}" data-action="${self?'skills':'person'}"
         style="left:${x}%;top:${y}%" aria-label="${escape(p.name)} · ${status}" title="${status}">
           <span class="rim">${p.id===-1?'<i class="avatar '+heroFace(s)+'"></i>':portrait(p)}
+          ${focus?'<i class="craft '+(focus===s.life.focus?'shared':'')+'">'+icon(focus)+'</i>':''}
           ${profile?.available?'<b class="available"></b>':''}
           ${!self&&['Amizade','Rivalidade'].includes(profile.bond)?'<b class="tie '+(profile.opinion>0?'good':'bad')+'">'+(profile.opinion>0?'♥':'⚔')+'</b>':''}</span>
           <span class="nameplate">${escape(label)}</span></button>`;
@@ -81,7 +83,8 @@
   }
   function option(s,c,i){
     const locked=!Life.unlocked(s,c),notes=[];
-    if(c.xp)notes.push(Life.level(s,c.skill)>=5?title(c.skill)+' no máximo':(c.chance?c.chance+'% de ':'')+'+'+c.xp+' XP em '+title(c.skill));
+    if(c.xp)notes.push(Life.level(s,c.skill)>=5?title(c.skill)+' no máximo':(c.chance?Life.chanceFor(s,c)+'% de ':'')+'+'+c.xp+' XP em '+title(c.skill));
+    if(c.join&&Bonds.routine(s,s.life.actor)?.xp[c.skill]<Life.thresholds.at(-1))notes.push('+1 XP para '+escape(Jade.find(s,s.life.actor).name));
     if(c.opinion)notes.push(signed(c.opinion)+' de opinião');
     for(const [k,name] of Object.entries(Life.goods))if(c[k])notes.push((c.miss?'Se acertar, ':'')+'+'+c[k]+' '+name);
     const note=locked?'Requer '+title(c.need.skill)+' · Nível '+c.need.level:notes.join(' · ');
@@ -91,7 +94,7 @@
   function question(s,resume=false){
     const e=Life.current(s),l=s.life,r=l.result;
     const who=Jade.find(s,l.actor??r?.person),scene=e?.scene;
-    const where=e?.activity?title(e.activity):e?.bond||'Casa';
+    const where=e?.social?'Aproximação':e?.activity?title(e.activity)+(e.company?' em dupla':''):e?.bond||'Casa';
     const art=scene?`<div class="illustration ${scene}"><span class="classTag ${e.rarity}">${icon(e.rarity==='rare'?'gem':e.activity||'story')}${where} · ${Life.rarities[e.rarity]}</span></div>`:'';
     const stamp=`<div class="stamp">${who?portrait(who):icon('story')}<span>Dia ${l.day} · ${Life.time(s)}${who&&e?'<br>'+escape(who.name):''}</span></div>`;
     const endFast=l.fast===1&&l.pendingPeriod;
@@ -105,10 +108,12 @@
   }
   function plans(s,running){
     const l=s.life,rest=Life.resting(s),focus=l.focus,actions=Object.keys(Life.work).filter(k=>(Life.work[k].age||8)<=l.age);
-    const label=rest?'Descanso automático':focus?Life.work[focus].doing:'Escolha um foco';
+    const person=focus==='social'?Jade.find(s,l.target):null;
+    const social=person&&Bonds.profile(l.fast?{...s,life:{...l,fast:0}}:s,person.id);
+    const label=rest?'Descanso automático':person?'Laços com '+escape(person.name):focus?Life.work[focus].doing:'Escolha um foco';
     const status=l.fast?Math.ceil(l.fast/6)+' d · '+(running?'Avançando':'Em pausa'):
-      rest?focus?'Amanhã · '+title(focus):'Até a manhã':
-      focus&&!running?'Em pausa':focus?'Foco contínuo':running?'Tempo livre':'';
+      rest?person?'Amanhã · '+escape(person.name):focus?'Amanhã · '+title(focus):'Até a manhã':
+      focus&&!running?'Em pausa':social?social.bond+' · '+signed(social.opinion):focus?'Foco contínuo':running?'Tempo livre':'';
     const cancel=l.fast?'Parar avanço':focus?'Tirar foco':'';
     const cards=actions.map(k=>{
       const w=Life.work[k],selected=k===focus,n=Life.level(s,k);
@@ -116,9 +121,14 @@
         <span class="illustration ${w.scene}"></span><span class="taskLabel">${icon(k)}<strong>${w.name}</strong><small>Nv. ${n}</small></span>
         ${selected?'<span class="chosen">'+icon('check')+'</span>':''}</button>`;
     }).join('');
-    const last=l.last,stock=focus&&!Life.adult(s)&&Object.keys(Life.goods).find(k=>Life.work[focus][k]&&l.bag[k]>=Life.reserves[k]);
-    const hint=stock?'Reserva de '+Life.goods[stock]+' cheia · prêmios continuam valendo':
-      last?escape(last.title)+' · '+escape(last.note||'No diário'):focus?'O foco se repete todos os dias.':'Toque numa atividade para repeti-la todos os dias.';
+    const last=l.last,stock=focus&&!social&&!Life.adult(s)&&Object.keys(Life.goods).find(k=>Life.work[focus][k]&&l.bag[k]>=Life.reserves[k]);
+    const socialHint=social&&(l.bonds[l.target]?.last===Bonds.stamp(l)?
+      'Vocês já se encontraram hoje · '+signed(social.opinion)+' de opinião':
+      social.available?'Vocês vão conversar neste período.':escape(social.status));
+    const newsItem=l.news[0];
+    const today=!focus&&newsItem?.age===l.age&&newsItem.day===l.day;
+    const hint=socialHint||(today?escape(newsItem.text):stock?'Reserva de '+Life.goods[stock]+' cheia · prêmios continuam valendo':
+      last?escape(last.title)+' · '+escape(last.note||'No diário'):focus?'O foco se repete todos os dias.':'Toque numa atividade para repeti-la todos os dias.');
     return `<div class="plans"><div class="focusHead"><h1>${label}</h1>${status?'<small>'+status+'</small>':''}</div>
       <div class="tasks" role="group" aria-label="Foco contínuo">${cards}</div>
       <div class="shortcuts">
@@ -140,13 +150,50 @@
       <details><summary>O que cada nível vale na chefia?</summary><p>Os recursos entram a cada estação.</p>${Object.values(Life.skills).map(v=>'<p>'+v.join(' · ')+'</p>').join('')}</details>
       ${startButton('journey','Voltar ao dia')}</section>`;
   }
+  function socialCard(s,id){
+    const r=Bonds.routine(s,id),p=Jade.find(s,id),b=Bonds.profile(s,id);
+    if(!r||!p||!b)return '';
+    const k=r.focus,n=r.level,xp=r.xp[k],min=Life.thresholds[n],max=Life.thresholds[n+1];
+    const others=Object.keys(r.xp).filter(skill=>skill!==k).sort((a,b)=>r.xp[b]-r.xp[a]);
+    const ownFocus=s.life.target===id;
+    const peers=r.peers.map(rel=>{
+      const other=Jade.find(s,rel.id);
+      return other?`<div class="peer">${portrait(other)}<div><strong>${escape(other.name)}</strong>
+        <small>${rel.bond} · ${signed(rel.opinion)}</small></div></div>`:'';
+    }).join('');
+    return `<div class="bond-card">
+      <div class="bond-identity">${portrait(p)}<div><strong>${b.bond} · ${signed(b.opinion)}</strong>
+        <small>${p.age} anos · ${b.trait}</small><small>${p.id===s.chief?'Chefia da Casa':Jade.levels[p.level]}</small></div></div>
+      <div class="pursuit">
+        <span class="token">${icon(k)}</span><div><small>Foco de ${escape(p.name)}</small>
+          <strong>${title(k)} · Nv. ${n}</strong></div>
+        <small>${max?(xp-min)+'/'+(max-min)+' XP':'Máximo'}</small>
+        <progress value="${max?xp-min:1}" max="${max?max-min:1}" aria-label="Progresso em ${title(k)}"></progress>
+      </div>
+      <button data-action="approach" data-id="${id}" class="primary full bond-action">${icon('chat')}${ownFocus?'Retomar aproximação':'Aproximar-se de '+escape(p.name)}</button>
+      <small class="daily-bond">Foco contínuo · Uma conversa por dia quando houver tempo livre.</small>
+      <details><summary>Habilidades e vínculos da Casa</summary>
+        <div class="talents">${others.map(key=>`<div>${icon(key)}${title(key)}<b>Nv. ${Life.thresholds.filter(t=>r.xp[key]>=t).length-1}</b></div>`).join('')}</div>
+        ${r.memory&&r.memory!==b.memory?'<p class="recall">'+escape(r.memory)+'</p>':''}
+        ${peers||'<small>Ainda não há encontros com outros membros.</small>'}
+      </details>
+    </div>`;
+  }
+  function news(s){
+    const items=s.life.news;
+    return `<details class="house-news"><summary>Na Casa${items.length?' · '+items.length:''}</summary>
+      ${items.length?items.map(r=>`<div class="house-note"><small>${r.age} anos · Dia ${r.day} · ${Life.periods[r.period]}</small>
+        <p>${escape(r.text)}</p><strong class="${r.delta<0?'loss':''}">${signed(r.delta)} de opinião entre os dois</strong></div>`).join(''):
+        '<p>Quando os membros praticarem juntos, você verá os encontros aqui.</p>'}</details>`;
+  }
   function memories(s){
     const l=s.life,b=Life.adult(s)?s:l.bag;
     return `<section class="sheet"><h1>Diário de ${escape(Life.hero(s))}</h1><p>${Life.stage(s)} · ${l.age} anos</p>
       <p class="reserve">${b.gold} ouro &nbsp;·&nbsp; ${b.food} comida &nbsp;·&nbsp; ${b.qi} Qi</p>
       <p>${Life.adult(s)?'Conquiste três cidades e alcance Alma nascente.':'Aos 12 anos, novas atividades. Aos 18, você assume a Casa.'}</p>
       ${Life.adult(s)?'':'<details><summary>O que posso guardar?</summary><p>A prática rende recursos uma vez por dia por atividade. Você pode guardar até 400 de ouro, 180 de comida e 160 de Qi com a prática. Os prêmios dos encontros podem ultrapassar esses valores.</p></details>'}
-      ${l.history.length?l.history.map(r=>`<article><small>${r.age} anos · ${r.day?'Dia '+r.day+' · ':''}${Life.periods[r.period]||'Lembrança'}${r.rarity?' · '+Life.rarities[r.rarity]:''}</small><h3>${escape(r.title)}</h3>${r.action?'<small>'+escape(r.action)+'</small>':''}${r.text?'<p>'+escape(r.text)+'</p>':''}${r.note?'<strong>'+escape(r.note)+'</strong>':''}</article>`).join(''):'<p>Suas escolhas ficarão registradas aqui.</p>'}
+      ${news(s)}
+      ${l.history.length?l.history.map(r=>`<article><small>${r.age} anos · ${r.day?'Dia '+r.day+' · ':''}${Life.periods[r.period]||'Lembrança'}${r.rarity?' · '+Life.rarities[r.rarity]:''}${r.with?' · '+escape(r.with):''}</small><h3>${escape(r.title)}</h3>${r.action?'<small>'+escape(r.action)+'</small>':''}${r.text?'<p>'+escape(r.text)+'</p>':''}${r.note?'<strong>'+escape(r.note)+'</strong>':''}</article>`).join(''):'<p>Suas escolhas ficarão registradas aqui.</p>'}
       ${startButton('journey','Voltar ao dia')}</section>`;
   }
   function render(s,which='journey',running=false){
@@ -154,7 +201,7 @@
     const home=which!=='journey'?'':`<div class="daily period-${l.period}">
        <section class="tree-stage" aria-label="Árvore da Casa">
         <div class="branch-scroll">${lineage(s)}</div>
-        <div class="treeHint">${busy?'Tempo pausado':Life.resting(s)?'A Casa descansa até a manhã':l.fast?'Toque nos retratos para ver os vínculos':'<b class="available"></b>Toque para conversar com quem está livre'}</div>
+        <div class="treeHint">${busy?'Tempo pausado':Life.resting(s)?'A Casa descansa até a manhã':l.fast?'Toque nos retratos para ver os vínculos':l.target!=null?'O retrato em destaque é seu foco':'<b class="available"></b>Toque num retrato para se aproximar'}</div>
        </section>
        <section class="agenda">${timebar(s,running)+plans(s,running)}</section></div>`;
     return `<header class="rpg-head"><div class="brand">${icon('seal')}<strong>${escape(s.name)}</strong></div>
@@ -163,5 +210,5 @@
       <div id="book" class="book ${which==='journey'?'atHome':''}">${which==='skills'?skills(s):which==='memories'?memories(s):home}</div>
       <nav aria-label="Aventura">${tab('journey','Meu dia','tree',which==='journey')}${tab('skills','Habilidades','qi',which==='skills')}${tab('memories','Diário','journal',which==='memories')}${Life.adult(s)?tab('govern','Governar','home',false):''}</nav>`;
   }
-  globalThis.LifeView={render,question};
+  globalThis.LifeView={render,question,socialCard};
 })();

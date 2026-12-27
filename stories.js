@@ -841,3 +841,165 @@ JadeStories.push(
     ]
   }
 );
+
+// Convites de quem está livre e escolheu o mesmo ofício.
+JadeStories.push(
+  {
+    id:'junto-fish', company:true, activity:'fish', rarity:'common', minAge:8, scene:'river', title:'Lugar na margem',
+    text:'{nome} chega com uma vara no ombro e um pote de grilos. “Cabe mais uma linha aí?”',
+    choices:[
+      {label:'Pescar juntos',join:true,opinion:4,skill:'fish',xp:1,chance:20,result:'Vocês lançam as linhas lado a lado. As duas boias afundam de uma vez. É o mesmo peixe!'},
+      {label:'Pedir um pouco de sossego',result:'{nome} acena e segue até a curva do rio.'}
+    ]
+  },
+  {
+    id:'junto-duel', company:true, activity:'duel', rarity:'common', minAge:8, scene:'yard', title:'Uma folha no ombro',
+    text:'{nome} equilibra uma folha no ombro. “Vamos treinar? Vence quem derrubar a folha do outro primeiro.”',
+    choices:[
+      {label:'Aceitar o treino em dupla',join:true,opinion:3,skill:'duel',xp:1,chance:25,result:'Vocês dão três voltas no pátio, pé ante pé. Uma rajada de vento vence a primeira rodada.'},
+      {label:'Continuar praticando os passos',result:'{nome} deixa uma folha na sua mão para a próxima vez.'}
+    ]
+  },
+  {
+    id:'junto-cook', company:true, activity:'cook', rarity:'common', minAge:8, scene:'kitchen', title:'Trouxinhas de massa',
+    text:'{nome} traz uma tigela de recheio. “Se você abrir a massa, eu fecho as trouxinhas. Que tal?”',
+    choices:[
+      {label:'Dividir o trabalho',join:true,opinion:4,skill:'cook',xp:1,chance:20,result:'Nas suas mãos, a massa vira discos finos. Nas de {nome}, surgem coelhinhos de orelhas compridas.'},
+      {label:'Agradecer e treinar as dobras',result:'{nome} cobre o recheio com um pano úmido e deixa você praticar.'}
+    ]
+  },
+  {
+    id:'junto-build', company:true, activity:'build', rarity:'common', minAge:8, scene:'forest', title:'A outra ponta',
+    text:'A vara de bambu escapa toda vez que você tenta curvá-la. {nome} se aproxima. “Quer que eu segure a ponta?”',
+    choices:[
+      {label:'Montar o arco em dupla',join:true,opinion:4,skill:'build',xp:1,chance:20,result:'{nome} firma uma ponta e você amarra a outra. O primeiro arco do caramanchão fica de pé.'},
+      {label:'Agradecer e tentar com uma corda',result:'{nome} dá espaço. Com uma volta de corda no tronco, o bambu fica no lugar.'}
+    ]
+  },
+  {
+    id:'junto-lead', company:true, activity:'lead', rarity:'common', minAge:12, scene:'hall', title:'Do fundo do salão',
+    text:'Lá do fundo, {nome} põe a mão na orelha. “Daqui só ouvi metade do discurso. Ensaiamos juntos?”',
+    choices:[
+      {label:'Revezar o lugar de quem fala',join:true,opinion:3,skill:'lead',xp:1,chance:25,result:'No fundo do salão, você ouve cada palavra de {nome}. O truque é fazer uma pausa antes do eco.'},
+      {label:'Pedir tempo para rever o texto',result:'{nome} sai na ponta dos pés. Você corta três linhas da abertura.'}
+    ]
+  },
+  {
+    id:'junto-command', company:true, activity:'command', rarity:'common', minAge:12, scene:'yard', title:'Sem dar um pio',
+    text:'{nome} aponta para duas fileiras de recrutas. “Cada um comanda uma ala. Vamos tentar trocar as posições só com gestos?”',
+    choices:[
+      {label:'Combinar os sinais e ensaiar',join:true,opinion:3,skill:'command',xp:1,chance:25,result:'As alas se cruzam sem um esbarrão. {nome} bate palmas em silêncio.'},
+      {label:'Deixar a manobra para outro dia',result:'{nome} guarda os sinais para a próxima aula. Você retoma a marcha.'}
+    ]
+  },
+  {
+    id:'junto-qi', company:true, activity:'qi', rarity:'common', minAge:12, scene:'forest', title:'À sombra do cedro',
+    text:'{nome} desenrola uma esteira perto do cedro. “Posso meditar aqui com você? Dizem que dá para ouvir a seiva subir.”',
+    choices:[
+      {label:'Abrir espaço entre as raízes',join:true,opinion:4,skill:'qi',xp:1,chance:20,result:'Vocês encostam o ouvido no tronco. Algo corre por dentro da árvore. No alto, um esquilo espirra.'},
+      {label:'Pedir silêncio e privacidade',result:'{nome} leva a esteira até o pinheiro vizinho. Um graveto estala e o bosque se aquieta.'}
+    ]
+  },
+  {
+    id:'junto-trade', company:true, activity:'trade', rarity:'common', minAge:12, scene:'village', title:'Uma banca na feira',
+    text:'{nome} chega com uma caixa de peras. “Posso dividir a banca? Eu chamo os fregueses e você cuida das contas.”',
+    choices:[
+      {label:'Juntar as mercadorias',join:true,opinion:4,skill:'trade',xp:1,chance:20,result:'A voz de {nome} alcança o outro lado da praça. Pela primeira vez você precisa virar a página do livro de vendas.'},
+      {label:'Indicar uma banca livre',result:'{nome} agradece e abre a caixa de peras na banca ao lado.'}
+    ]
+  }
+);
+
+// Histórias do foco de aproximação. O alvo escolhido participa de cada cena.
+JadeStories.push(
+  {
+    id:'laco-bule', social:true, rarity:'common', minAge:8, scene:'kitchen', title:'Chá forte demais',
+    text:'{nome} prova o chá que acabou de preparar e faz uma careta. “Quis impressionar você. Acho que exagerei nas folhas.”',
+    choices:[
+      {label:'Dividir o chá e completar com água',opinion:4,result:'Um bule rende três. Ao fim do segundo, {nome} já perdeu a vergonha e conta como aprendeu a fazer chá.'},
+      {label:'Beber de um gole',result:'Por um bom tempo sua língua parece feita de madeira.'},
+      {label:'Transformar o chá em calda',need:{skill:'cook',level:1},opinion:6,skill:'cook',xp:1,chance:30,result:'Com mel e gengibre, o amargor faz sentido. {nome} pede que você anote a receita na tampa do pote.'}
+    ]
+  },
+  {
+    id:'laco-assobio', social:true, rarity:'common', minAge:8, scene:'yard', title:'Um sinal secreto',
+    text:'{nome} assobia duas vezes e espera. “Quando a praça encher, como vamos nos achar?”',
+    choices:[
+      {label:'Inventar uma resposta com as mãos',opinion:3,result:'Duas palmas curtas, uma longa. {nome} repete o sinal de olhos fechados.'},
+      {label:'Combinar um ponto de encontro',opinion:2,result:'Vocês escolhem a amoreira. Dá para ver seus galhos de qualquer canto da praça.'},
+      {label:'Ensinar o assobio a todo mundo',opinion:-3,result:'O pátio inteiro assobia. {nome} cobre as orelhas. “Agora como vou saber que é você?”'}
+    ]
+  },
+  {
+    id:'laco-pedra', social:true, rarity:'common', minAge:8, scene:'river', title:'Mais um salto',
+    text:'A pedrinha de {nome} quica três vezes no rio. “Meu recorde é quatro. Hoje eu passo.”',
+    choices:[
+      {label:'Procurar as pedras mais achatadas',opinion:4,result:'Com a quinta pedra vêm cinco saltos. {nome} comemora tão alto que as garças levantam voo.'},
+      {label:'Ficar na margem contando os saltos',opinion:2,result:'“Três e meio também vale?” Vocês passam um bom tempo discutindo o regulamento.'},
+      {label:'Mostrar onde a corrente perde força',need:{skill:'fish',level:2},opinion:6,result:'Na água mansa, a pedra de {nome} chega à outra margem. Vocês perdem a conta no oitavo salto.'}
+    ]
+  },
+  {
+    id:'laco-saudade', social:true, rarity:'common', minAge:8, scene:'hall', title:'Uma voz conhecida',
+    text:'Uma voz no corredor faz {nome} correr até a porta. Lá fora só há um viajante de passagem. “Por um instante achei que fosse meu irmão.”',
+    choices:[
+      {label:'Perguntar como ele é',opinion:5,result:'{nome} imita a risada do irmão. É tão contagiante que o viajante olha para trás e sorri.'},
+      {label:'Fazer companhia em silêncio',opinion:3,result:'Vocês ficam na soleira até o viajante sumir na estrada. Ao se levantar, {nome} agradece a companhia.'},
+      {label:'Mudar de assunto',result:'Vocês falam do tempo. De vez em quando, {nome} ainda olha para a porta.'}
+    ]
+  },
+  {
+    id:'laco-giz', social:true, rarity:'common', minAge:8, scene:'yard', title:'O retrato no chão',
+    text:'{nome} termina seu retrato a giz no pátio. As orelhas ocupam metade do desenho. “E então?”',
+    choices:[
+      {label:'Posar puxando as orelhas',opinion:4,result:'{nome} ri tanto que precisa sentar. Agora o retrato ficou idêntico.'},
+      {label:'Pedir o giz para fazer outro retrato',opinion:2,result:'Vocês deixam os dois desenhos lado a lado. Um passarinho pousa bem no nariz de {nome}.'},
+      {label:'Apagar tudo com o pé',opinion:-5,result:'{nome} recolhe o giz sem dizer uma palavra.'}
+    ]
+  },
+  {
+    id:'laco-fenda', social:true, rarity:'uncommon', minAge:8, scene:'forest', title:'A caixa na figueira',
+    text:'{nome} retira uma caixa da fenda de uma figueira. Dentro há um papel com a frase “Coisas que ainda quero fazer”. O resto está em branco.',
+    choices:[
+      {label:'Escrever um plano para os dois',opinion:6,result:'“Ver o vale do alto da montanha.” {nome} acrescenta uma lista de lanches para a subida.'},
+      {label:'Devolver a caixa sem perguntar',opinion:3,result:'{nome} guarda o papel com cuidado. “Um dia eu mostro a lista pronta.”'},
+      {label:'Vedar a tampa contra a chuva',need:{skill:'build',level:1},opinion:8,skill:'build',xp:1,chance:35,result:'{nome} escreve a primeira linha e já faz um risco sobre ela. “Salvar a caixa antes das chuvas.”'}
+    ]
+  },
+  {
+    id:'laco-versao', social:true, rarity:'uncommon', minAge:8, scene:'village', title:'A história cresceu',
+    text:'Na feira, todos querem saber como {nome} salvou um barco inteiro. Só você viu o que aconteceu. Era um barquinho de brinquedo.',
+    choices:[
+      {label:'Deixar que {nome} conte a história',opinion:5,result:'{nome} descreve o resgate e tira o barco do bolso. A roda cai na gargalhada.'},
+      {label:'Exagerar ainda mais',opinion:-4,result:'Quando você menciona o monstro do rio, {nome} se esconde atrás da banca de frutas.'},
+      {label:'Chamar a criança que perdeu o barco',need:{skill:'lead',level:1},opinion:8,skill:'lead',xp:1,chance:35,result:'“Era o meu único barco”, diz a criança. Aplausos enchem a praça. {nome} aperta sua mão.'}
+    ]
+  },
+  {
+    id:'laco-lanterna', social:true, rarity:'uncommon', minAge:8, scene:'hall', title:'Por trás do biombo',
+    text:'Uma lamparina projeta a sombra das mãos de {nome} no biombo. “O dragão já está pronto. Falta alguém que enfrente a fera.”',
+    choices:[
+      {label:'Fazer um coelho destemido',opinion:6,result:'O coelho faz cócegas nas narinas da fera. O espirro de {nome} apaga a lamparina.'},
+      {label:'Ficar na plateia',opinion:2,result:'{nome} inventa uma segunda cabeça para o dragão. As duas discutem até a hora do aplauso.'},
+      {label:'Encenar um duelo com os dedos',need:{skill:'duel',level:2},opinion:8,skill:'duel',xp:1,chance:40,result:'A sombra do seu dedo desarma o dragão. {nome} improvisa uma reverência com as duas mãos.'}
+    ]
+  },
+  {
+    id:'laco-eco', social:true, rarity:'rare', minAge:8, scene:'forest', title:'O eco de amanhã',
+    text:'{nome} chama por você na entrada de uma gruta. O eco responde com a sua voz. “Ainda bem que você veio me buscar.”',
+    choices:[
+      {label:'Prometer que vão voltar juntos',opinion:9,result:'Vocês dão o primeiro passo lado a lado. Duas vozes, lá no fundo, soltam o mesmo suspiro de alívio.'},
+      {label:'Marcar a trilha de volta',opinion:5,result:'Na última curva, vocês encontram as mesmas marcas, gastas pelo tempo. {nome} guarda uma lasca da pedra.'},
+      {label:'Seguir a respiração por trás do eco',need:{skill:'qi',level:2},opinion:12,qi:8,result:'Vocês acham uma saída coberta de musgo. No instante em que a luz entra, {nome} ouve a própria voz agradecer.'}
+    ]
+  },
+  {
+    id:'laco-jardim', social:true, rarity:'rare', minAge:8, scene:'river', title:'O jardim de um minuto',
+    text:'Uma ilha coberta de flores surge no rio. {nome} aponta para uma inscrição na pedra. “O jardim só fica enquanto alguém conta uma lembrança.”',
+    choices:[
+      {label:'Contar como vocês se conheceram',opinion:10,result:'{nome} corrige um detalhe, você corrige outro. Quando chegam a um acordo, há flores nas duas margens.'},
+      {label:'Ouvir a lembrança de {nome}',opinion:8,skill:'lead',xp:1,chance:35,result:'A cada palavra nasce uma flor. É a primeira vez que você ouve a história do dia em que {nome} chegou à Casa.'},
+      {label:'Guardar o silêncio',result:'A ilha afunda devagar. Uma pétala fica presa na sua manga.'}
+    ]
+  }
+);
