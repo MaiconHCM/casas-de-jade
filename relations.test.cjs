@@ -102,7 +102,7 @@ test('uma conversa por dia e por membro, inclusive ao salvar e mudar de ano',()=
   assert.notEqual(Bonds.interact(back,2,'talk').text,r.text);
 });
 
-test('o conselho de liderança pode render XP ou só uma lembrança',()=>{
+test('o conselho de liderança pode render XP ou inspiração',()=>{
   const s=dawn();
   assert.equal(Bonds.interact(s,2,'advice'),null);
   assert.match(action(s,0,'advice').hint,/20%.*Liderança/);
@@ -113,6 +113,7 @@ test('o conselho de liderança pode render XP ou só uma lembrança',()=>{
     const a=Bonds.interact(game,0,'advice');
     assert.equal(Bonds.profile(game,0).memory,a.text);
     seen.add(game.life.xp.lead);
+    assert.equal(game.life.xp.lead+game.life.insight,1);
   }
   assert.deepEqual(seen,new Set([0,1]));
 });

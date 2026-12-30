@@ -340,7 +340,6 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
 .chosen{position:absolute;right:6px;top:6px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#125442;border:1.5px solid #fff5c9;color:#fff9df;box-shadow:0 1px 4px #271a0b4d}
 #book .chosen .ico{width:18px;height:18px;stroke-width:3}
 #book .shortcuts button{white-space:nowrap;font-size:14px;gap:5px}
-#book .shortcuts button[data-action=cancelTask]{color:#873d2c}
 #book .shortcuts:has(:nth-child(3)) button{padding-inline:5px;flex:1 0 auto}
 #book .shortcuts:has(:nth-child(3)) .ico{display:none}
 .recent{min-height:1.5em;line-height:1.3}
@@ -418,7 +417,6 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
 #encounter button:focus-visible{outline-offset:1px}
 #encounter .after{display:flex;align-items:center;gap:12px;margin-top:20px}
 #encounter .after button{flex:1;margin:0;border-radius:7px;min-height:48px;padding:7px 10px;font-size:17px}
-#encounter .after button[data-action=stay]{font-size:16px}
 @media(max-width:520px),(max-height:690px){
  #encounter .eventBody{padding:15px 16px 17px}
  #encounter h1{font-size:25px;margin:8px 0}
@@ -428,7 +426,6 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  #encounter .illustration{height:clamp(86px,17dvh,145px);padding:10px 13px}
  #encounter .after{gap:8px;margin-top:14px}
  #encounter .after button{font-size:16px;padding-inline:5px}
- #encounter .after button[data-action=stay]{font-size:15px}
  #encounter .stamp .portrait{width:33px}
  #encounter p{font-size:17px;line-height:1.33}
 }
@@ -482,6 +479,7 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
 .talents>div{font:500 14px var(--sans);display:flex;align-items:center;gap:6px}
 .talents b{margin-left:auto;white-space:nowrap}
 .talents .ico{width:18px;height:18px;color:#82602f}
+.peer .portrait,.peer .avatar{flex:none}
 .peer{padding:9px 4px;border-top:1px solid #ccb79777}
 #dialog .peer .portrait,#dialog .peer .avatar{width:38px}
 .house-note{padding:13px 0;border-top:1px solid #bd935e59}
@@ -495,3 +493,65 @@ summary{cursor:pointer;padding:13px 0;min-height:44px;color:#125746;font-weight:
  .pursuit strong{font-size:16px}
  .bond-card .bond-action{padding-inline:6px}
 }
+
+/* Decisões, escolhas sociais e prévia da linhagem. */
+#encounter .benefit,#encounter .price{font-weight:600;color:#176047}
+#encounter .price{color:#9d3827}
+#encounter .stamp .portrait+.portrait{margin-left:-18px}
+#encounter .after .advance{flex-direction:column;gap:4px;padding:13px 15px;line-height:1.18;white-space:normal}
+#encounter .after small{font:500 13px/1.25 var(--sans);color:#f9e9be}
+#encounter .debate .decision-main span{font-size:13px}
+#encounter .debate .token{display:none}
+#encounter .debate .decision strong{font-size:16px}
+#book .planState{display:flex;gap:7px;align-items:center}
+#book .planState button{min-width:36px;min-height:36px;padding:0;color:#8b3627;background:#f7e5ca;border:1px solid #c49b6d;border-radius:50%;font:22px/1 var(--sans)}
+#book .shortcuts button[data-action=max]{background:#155442;color:#fff8e1;border-color:#12513e}
+#book .shortcuts button[data-action=max]:hover{background:#226c51}
+#book .tempo b{padding-inline:3px}
+.drawHouse{text-align:center;background:#fff9e7;border-radius:10px;border:1px solid #d3b47d;margin:10px auto;padding:14px 8px;color:#16493a}
+.drawHouse strong{font:700 22px/1.15 var(--serif);overflow-wrap:anywhere}
+.drawHouse div{display:flex;justify-content:center;align-items:center;padding:15px 0}
+.drawHouse .face{width:min(9vw,47px);height:auto;aspect-ratio:1;margin:0}
+.drawHouse .face+.face{margin-left:min(-2vw,-9px)}
+@media(max-width:410px){
+ #book .shortcuts:has(:nth-child(3)) button{font-size:clamp(12px,3.45vw,14px);padding-inline:1px}
+ #book .planState{gap:4px}
+ #book .planState small{font-size:12px}
+ #book .planState button{min-width:32px;min-height:32px}
+ #book .agenda .focusHead h1{font-size:19px}
+ .rpg-head .brand strong{white-space:normal;line-height:1.04;font-size:16px}
+}
+@media(max-width:370px){
+ #book .shortcuts:has(:nth-child(3)) button{font-size:12px;white-space:normal;flex:1;line-height:1.12}
+ #book .shortcuts button[data-action=max]{min-width:96px}
+ #book .focusHead .planState small{max-width:78px}
+}
+@media(max-height:780px) and (orientation:portrait){
+ #encounter .debate .illustration{height:85px}
+ #encounter .debate .decision{padding:6px 9px}
+}
+#encounter .after .advance strong{color:#fffbe9;font:700 18px/1.18 var(--serif)}
+#encounter .reward .price{color:#91331e}
+@media(max-width:520px){
+ .rpg-head .brand strong{white-space:normal;line-height:1.06;font-size:clamp(16px,4.15vw,20px)}
+ #adventure .activity{min-height:clamp(62px,9.5dvh,96px)}
+ #book .tree-stage{--ring:clamp(39px,min(12vw,5.75dvh),58px)}
+ #book .roots{height:max(calc(var(--rows) * (var(--ring) + 27px)),30dvh);width:max(100%,calc(var(--leaves) * max(65px,var(--ring) + 16px)))}
+ #book .agenda{padding-block:8px}
+ #book .recent{margin-top:6px}
+ #book .shortcuts{margin-top:7px}
+ #book .nameplate{font-size:12px;padding:3px}
+}
+@media(max-width:520px) and (max-height:755px){
+ #book .plans{display:flex;flex-direction:column}
+ #book .shortcuts{order:-1}
+}
+@media(max-width:520px) and (max-height:755px){
+ #book .agenda .focusHead h1{font-size:17px;margin-block:5px}
+ #book .tree-stage{padding-block:5px}
+ #book .tree-stage .branch-scroll{max-height:max(220px,36dvh);overscroll-behavior-y:auto}
+ #adventure .activity{min-height:clamp(48px,8.6dvh,64px)}
+ #book .tempo button,#book .tempo button:first-child{min-height:37px}
+ #book .planState small{max-width:87px}
+}
+#adventure .treeHint button{min-height:28px;padding:0 5px;font:600 14px/1.3 var(--sans);color:#174f41}

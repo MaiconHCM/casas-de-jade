@@ -3,14 +3,17 @@
   const $=id=>document.getElementById(id),game=$('game'),board=$('board'),ctx=board.getContext('2d'),
     controls=$('controls'),page=$('page'),dialog=$('dialog'),toast=$('toast');
   const adventure=$('adventure'),encounter=$('encounter');
+  const demo=new URLSearchParams(location.search).get('demo')==='carpa';
   const art={}, key='jade-rpg-v2', esc=t=>String(t).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
   const num=v=>Number(v).toLocaleString('pt-BR'), delta=n=>(n>0?'+':'')+num(n);
   const defaults=()=>({person:0,tab:0,city:0,speed:1,running:false,zoom:1,dx:0,dy:0,phase:0});
   const info=(a,b,bad=false)=>`<div class="info"><span>${esc(a)}</span><strong class="${bad?'loss':''}">${esc(b)}</strong></div>`;
   const button=(act,label,id='',cls='')=>`<button type="button" data-action="${act}" data-id="${esc(id)}" class="${cls}">${esc(label)}</button>`;
   const face=(p,large=false)=>p.young?`<span class="face lord ${large?'large':''}"></span>`:`<span class="face ${large?'large':''}" style="background-position:${(p.face%4)*100/3}% ${Math.floor(p.face/4)*100/3}%"></span>`;
-  let s=Life.start('Jade-'+Math.floor(Math.random()*1000000),'de Jade'),u=defaults(),ready=false,dims,storage=true,timer,noticeTimer,drag=null,ignoreClick=false;
+  const newSeed=()=>'Vale-'+Math.random().toString(36).slice(2,10);
+  let s=Life.start(demo?'Flor-12':newSeed()),u=defaults(),ready=false,dims,storage=true,timer,noticeTimer,drag=null,ignoreClick=false;
   function read(slot){
+    if(demo)return null;
     try{
       const previous=JSON.parse(localStorage.getItem(slot));
       if(previous?.version===1&&previous.cities?.length===5&&previous.people&&previous.lands&&previous.logs){
@@ -20,8 +23,16 @@
     }catch{storage=false}
   }
   function save(slot=key){
+    if(demo)return true;
     try{localStorage.setItem(slot,JSON.stringify(s));storage=true;return true}
     catch{storage=false;return false}
+  }
+  // A demonstração é transitória e não lê nem grava a campanha do navegador.
+  if(demo){
+    Life.begin(s,'fish');
+    s.life.speed='max';
+    Life.play(s,600);
+    s.life.demo=true;
   }
   const previous=read(key);
   if(previous){s=previous;u.person=s.chief;u.city=s.home}
@@ -75,17 +86,16 @@
   }
   function schedule(){
     const l=s.life;
-    timer=setTimeout(clockPulse,l.fast?180:(Life.resting(s)?1500:4000)/l.speed);
+    timer=setTimeout(clockPulse,l.speed==='max'?0:l.fast?95:(Life.resting(s)?500:1700)/l.speed);
   }
   function clockPulse(mode){
     if(!reading()||document.hidden||dialog.open||encounter.open||s.life.event||s.life.result){pause();render();return}
     const was=s.won,head=s.chief,l=s.life,fast=!!l.fast;
-    const count=mode==='one'||!fast?1:Math.max(1,Math.round(Life.periods.length*l.speed));
-    for(let i=0;i<count;i++){
-      if(!Life.tick(s)||s.gameOver||l.event||l.result||(fast&&!l.fast)||s.chief!==head||s.won!==was){
-        u.resume=!!(u.running&&l.event&&(!fast||l.fast)&&head===s.chief);
-        pause();break;
-      }
+    const max=l.speed==='max';
+    const count=mode==='one'?1:max?600:fast?Math.max(1,Math.round(Life.periods.length*l.speed)):1;
+    if(!Life.play(s,count)){
+      u.resume=!!(!max&&u.running&&l.event&&(!fast||l.fast)&&head===s.chief);
+      pause();
     }
     complete(was,head);
     if(u.running)schedule();
@@ -94,6 +104,7 @@
     pause();
     if(!reading()||document.hidden||dialog.open||encounter.open||s.life.event||s.life.result)return;
     u.running=true;
+    if(s.life.speed==='max'){clockPulse();return}
     schedule();render();
   }
   // O diálogo vive fora da área rolável do jogo e bloqueia o fundo até a resposta.
@@ -113,7 +124,7 @@
   }
   encounter.addEventListener('cancel',e=>{
     e.preventDefault();
-    if(s.life?.result)execute('stay');
+    if(s.life?.result)execute('continue');
   });
   function contact(id){
     const b=Bonds.profile(s,id),p=Jade.find(s,id);
@@ -225,6 +236,13 @@
       if(!reset&&adventure.firstChild){
         const tree=adventure.cloneNode(false);tree.innerHTML=html;sync(adventure,tree);
       }else adventure.innerHTML=html;
+      if(reset){
+        const scroll=adventure.querySelector('.branch-scroll'),self=scroll?.querySelector('.self');
+        if(self){
+          scroll.scrollLeft=self.offsetLeft-scroll.clientWidth/2;
+          scroll.scrollTop=self.offsetTop-scroll.clientHeight/2;
+        }
+      }
       showEncounter();return;
     }
     adventure.innerHTML='';showEncounter();
@@ -258,14 +276,21 @@
       ${info('Ouro disponível',num(s.gold))}</form>`);
   }
   function menu(){
+    if(demo){
+      modal('Demonstração',`<p>Esta partida é temporária. Sua história principal continua guardada.</p>
+        ${button('homeGame','Abrir meu jogo','','primary full')}
+        ${button('again','Repetir a discussão','','full')}
+        ${button('close','Continuar teste','','full')}`);
+      return;
+    }
     if(reading()){
       const l=s.life;
       modal(s.name,`<p>${esc(Life.hero(s))} · ${l.age} anos · ${Life.time(s)}</p>
         <p>${Life.day(s)} · 360 dias por ano</p>
-        <p>Toque numa atividade para manter o foco. Ele se repete até você trocar ou tirar. Use − e + para mudar o ritmo.</p>
+        <p>Toque numa atividade para manter o foco. Ele se repete até você trocar ou tirar. Use − e + para mudar o ritmo. <b>Próximo evento</b> ativa Máx e para direto na próxima decisão. Toque em ▶ para repetir.</p>
         <p>Pratique de manhã, ao meio-dia, à tarde e ao pôr do sol. À noite e de madrugada, o descanso é automático.</p>
         <p>O símbolo no retrato mostra o foco de cada pessoa. O ponto verde indica quem pode conversar agora. Toque em um retrato e escolha <b>Aproximar-se</b> para fortalecer o vínculo todos os dias.</p>
-        <p>Quem pratica o mesmo ofício pode convidar você. Em <b>Diário</b>, abra <b>Na Casa</b> para ver os encontros dos outros membros.</p>
+        <p>Quem pratica o mesmo ofício pode convidar você. Em uma discussão, tome partido ou tente uma trégua. Em <b>Diário</b>, abra <b>Na Casa</b> para ver os encontros dos outros membros.</p>
         <p>${Life.adult(s)?'Em Governar, administre a Casa. A economia muda a cada 90 dias.':'Aos 12, novas atividades. Aos 18, você assume a Casa.'}</p>
         <small>${storage?'Salvo neste navegador':'Salvamento indisponível'} · ${esc(s.seed)}</small>
         ${button('close','Continuar','','primary full')}
@@ -283,11 +308,23 @@
   }
   function newGame(){
     modal('Nova história',`<form id="creation">
-      <label for="name">Nome da Casa, opcional</label><input id="name" maxlength="22" placeholder="Ex. da Lua Vermelha" autocomplete="off">
-      <label for="seed">Semente do mundo</label><input id="seed" required maxlength="32" autocomplete="off" value="Jade-${Math.floor(Math.random()*999999)}">
-      <p>A mesma semente repete o mundo e o sorteio das aventuras.</p>
+      <div class="drawHouse" id="drawHouse"></div>
+      ${button('reroll','Sortear outra Casa','','full')}
+      <label for="name">Nome da Casa, opcional</label><input id="name" maxlength="22" placeholder="Usar nome sorteado" autocomplete="off">
+      <label for="seed">Semente do mundo</label><input id="seed" required maxlength="32" autocomplete="off" value="${newSeed()}">
+      <p>A mesma semente recria a Casa e o mundo.</p>
       <small>A partida atual substitui a cópia de reserva local. Você poderá recuperá-la pelo menu se o armazenamento estiver disponível.</small>
       <button type="submit" class="primary full">Gerar mundo e jogar</button></form>`);
+    $('seed').addEventListener('input',previewHouse);
+    $('name').addEventListener('input',previewHouse);
+    previewHouse();
+  }
+  function previewHouse(){
+    const seed=$('seed').value.trim();
+    if(!seed){$('drawHouse').textContent='Escolha uma semente.';return}
+    const h=Jade.household(seed,$('name').value);
+    $('drawHouse').innerHTML='<strong>'+esc(h.name)+'</strong><div>'+h.people.map(p=>face(p)).join('')+'</div>'+
+      '<small>'+esc(h.cities[h.home].name)+' · '+h.people.length+' membros e você</small>';
   }
   function help(){
     modal('Como jogar',`${goal()}<h3>Primeira estação</h3><p>Selecione o chefe e cultive até alcançar Alma nascente. Em Domínios, recrute 50 soldados. Visite o Mundo e escolha outra cidade para construir um entreposto. Compare a sua influência com as Casas rivais antes de disputar apoio.</p>
@@ -300,8 +337,9 @@
     if(oldChief!==s.chief||!Jade.find(s,u.person)){u.person=s.chief;resetView()}
     if(s.gameOver){pause();u.tab=0}
     save();render();
+    if(reading()&&s.life.event)return;
     if(!oldWin&&s.won)modal('A Casa ascendeu',`<p>Você garantiu o apoio de três cidades e alcançou a Alma nascente em ${Jade.date(s.turn)}. Sua história pode continuar nas demais cidades.</p>${button('close','Continuar','','primary full')}${button('new','Novo mundo','','full')}`);
-    else if(!s.gameOver&&oldChief!==s.chief&&s.life?.event!=='selo-da-casa')modal('Uma nova geração',`<p>${esc(Jade.chief(s).name)} assumiu a chefia. Visite os domínios para atribuir gestores aos bens vagos.</p>${button(reading()?'nextDomains':'tab','Ver domínios',2,'primary full')}`);
+    else if(!s.gameOver&&oldChief!==s.chief&&(!s.life||Life.adult(s)))modal('Uma nova geração',`<p>${esc(Jade.chief(s).name)} assumiu a chefia. Visite os domínios para atribuir gestores aos bens vagos.</p>${button(reading()?'nextDomains':'tab','Ver domínios',2,'primary full')}`);
   }
   function next(){
     if(s.gameOver)return;
@@ -309,9 +347,11 @@
     Jade.turn(s);complete(prev,old);
   }
   function execute(a,id=''){
-    if(encounter.open&&!['choose','continue','stay'].includes(a))return;
+    if(encounter.open&&!['choose','continue'].includes(a))return;
     const n=Number(id),was=s.won,head=s.chief;
     let result;
+    if(demo&&(a==='homeGame'||a==='new')){location.assign(location.pathname);return}
+    if(demo&&a==='again'){location.reload();return}
     if(a==='v1'){
       const old=read('jade-v1');if(!old||!save(key+'-copy'))return message('Não foi possível guardar a história.',true);
       s=old;u=defaults();u.person=s.chief;dialog.close();save();render(true);return;
@@ -333,8 +373,8 @@
         case 'choose':
           if(!Life.choose(s,n))return;
           pause();complete(was,head);return;
-        case 'continue':case 'stay':{
-          const fast=!!l.fast,resume=a==='continue'&&u.resume;
+        case 'continue':{
+          const fast=!!l.fast,resume=u.resume&&l.speed!=='max';
           if(!Life.next(s))return;
           u.resume=false;
           if(encounter.open)encounter.close();
@@ -351,9 +391,12 @@
           u.resume=u.contactResume;dialog.close();complete(was,head);return;
         case 'slower':case 'faster':{
           const value=Life.speeds[Life.speeds.indexOf(l.speed)+(a==='slower'?-1:1)];
+          if(value==='max'){execute('max');return}
           if(value){l.speed=value;save();if(u.running)roll();else render()}
           return;
         }
+        case 'max':
+          l.speed='max';l.fast=0;roll();return;
         case 'clock':
           if(u.running){pause();render()}else roll();
           return;
@@ -374,11 +417,12 @@
           dialog.close();save();roll();return;
       }
     }
-    if(reading()&&!['menu','close','new','checkpoint','restore','swap'].includes(a))return;
+    if(reading()&&!['menu','close','new','reroll','checkpoint','restore','swap'].includes(a))return;
     if(s.life&&['step','speed','play'].includes(a))return;
     if(a==='close'){dialog.close();return}
     if(a==='menu'){menu();return}
     if(a==='new'){newGame();return}
+    if(a==='reroll'){$('seed').value=newSeed();previewHouse();return}
     if(a==='help'){help();return}
     if(a==='balances'){modal('Recursos da Casa',balances()+goal()+button('tab','Ver domínios',2,'full primary'));return}
     if(a==='log'){modal('Crônica da Casa',s.logs.map(x=>`<div class="line"><div><small>${Jade.date(x.turn)}</small>${esc(x.text)}</div></div>`).join(''));return}

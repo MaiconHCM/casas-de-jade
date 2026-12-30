@@ -38,12 +38,13 @@ function run(s, count) {
     const {day, period, focus} = s.life;
     assert.equal(Life.tick(s), true);
     const e = Life.current(s);
-    if (e && e.id !== 'selo-da-casa') {
+    if (e && e.id !== 'selo-da-casa' && !e.memorial) {
       assert.ok(period < 4, 'encontro durante o descanso');
       assert.equal(s.life.day, day, e.id);
       assert.equal(s.life.period, period, e.id);
       if (e.activity) assert.equal(e.activity, focus, e.id);
-      events.push({day, period, id:e.id, activity:e.activity, rarity:e.rarity, actor:s.life.actor});
+      events.push({day, period, id:e.id, activity:e.activity, rarity:e.rarity, actor:s.life.actor,
+        bond:e.bond, currentBond:e.bond?Bonds.profile(s,s.life.actor).bond:null});
     }
     answer(s);
     assert.equal(s.life.period, (period + 1) % periods.length);
@@ -164,8 +165,9 @@ test('o relógio espera a decisão, retoma uma única vez e mantém o foco ao re
   Life.migrate(s);
   assert.deepEqual(clock(s), now);
   assert.deepEqual(s.life.result, result);
-  assert.match(LifeView.question(s, true), /Retomar foco/);
-  assert.match(LifeView.question(s, true), /Ficar em pausa/);
+  assert.equal((LifeView.question(s, true).match(/<button/g)||[]).length, 1);
+  assert.ok(LifeView.question(s, true).includes(result.close));
+  assert.doesNotMatch(LifeView.question(s, true), /Ficar em pausa|Retomar foco/);
   assert.doesNotMatch(LifeView.question(s, false), /Retomar foco/);
   reject(s, () => Life.choose(s, 0));
   reject(s, () => Life.tick(s));
@@ -498,13 +500,12 @@ test('reencontros de amizade e rivalidade respeitam o vínculo com o próprio pa
   for (const [delta, expected] of [[45, 'Amizade'], [-40, 'Rivalidade'], [0, null]]) {
     const s = Life.start();
     Bonds.adjust(s, 3, delta, 'Um dia marcante');
+    Life.begin(s, 'fish');
     const events = run(s, 6 * 360 * 4);
-    const bonds = events.filter(event => JadeStories.find(e => e.id === event.id).bond);
-    assert.equal(bonds.length > 0, expected !== null);
-    for (const event of bonds) {
-      assert.equal(JadeStories.find(e => e.id === event.id).bond, expected);
-      assert.equal(event.actor, 3);
-    }
+    // Outros moradores podem conquistar a amizade de Yun durante esses quatro anos.
+    const bonds = events.filter(event => event.bond);
+    if(expected)assert.ok(bonds.some(event=>event.bond===expected&&event.actor===3));
+    for (const event of bonds) assert.equal(event.bond,event.currentBond);
   }
 });
 
@@ -682,7 +683,7 @@ test('a bolsa limita a prática, preserva excedentes e permite ganhar prêmios',
   assert.equal(Life.current(s).rarity, 'rare');
   assert.equal(Life.choose(s, 0), true);
   assert.equal(l.bag.food, Life.reserves.food + 3);
-  assert.match(LifeView.question(s,true), /Retomar foco/);
+  assert.equal((LifeView.question(s,true).match(/<button/g)||[]).length, 1);
   Life.next(s);
   run(s,5);
   l.met = true;

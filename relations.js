@@ -51,6 +51,7 @@
     const l=s.life;
     if(s.gameOver)return 'A campanha terminou';
     if(l.event||l.result)return 'Conclua o encontro';
+    if(l.effort&&l.period<4)return 'Ocupado neste período';
     if(l.fast&&!ignoreFast)return 'Encerre o avanço dos dias';
     const [start,end,job]=duty(s,p);
     const freeAt=['pela manhã','ao meio-dia','à tarde','ao pôr do sol'];
@@ -74,10 +75,10 @@
     const lesson=n>=30?40:20;
     const wager=Math.min(90,30+10*Life.level(s,'duel')+(['Franqueza','Ambição'].includes(trait)?15:0));
     const wait=7-(stamp(l)-(r.helpDay??-7));
-    add('talk',topic,'+6 de opinião');
-    add('boast','Desafiar no pátio',wager+'% de +12 de opinião ou −14');
+    add('talk',topic,n===100?'+1 inspiração':'+'+Math.min(6,100-n)+' de opinião');
+    add('boast','Desafiar no pátio',wager+'% de +12 de opinião. Se perder, −14 e '+(Life.level(s,'duel')<5?'+1 XP em Duelos':'+1 inspiração'));
     if(n<0)add('mend','Pedir desculpas','+10 de opinião');
-    add('advice','Pedir conselho',lesson+'% de +1 XP em '+Life.skills[skill][0],
+    add('advice','Pedir conselho',lesson+'% de +1 XP em '+Life.skills[skill][0]+' ou +1 inspiração',
       n<10?'Exige 10 de opinião':Life.level(s,skill)>=5?'Habilidade no máximo':'');
     add('gift','Dividir um lanche','−2 de comida · +10 de opinião',
       purse(s).food<2?'Exige 2 de comida':n===100?'Opinião no máximo':'');
@@ -119,6 +120,7 @@
         const win=Life.random(l)*100<info.wager;
         text=win?'“Você me desarmou! Amanhã quero uma revanche.”':'“Provocar é fácil. Aprenda a segurar a vara primeiro.”';
         change=win?12:-14;
+        if(!win&&Life.gain(s,'duel',1))notes.push('+1 XP em Duelos');
         break;
       }
       case 'mend':
@@ -141,10 +143,14 @@
     r.last=stamp(l);
     if(key==='help')r.helpDay=r.last;
     if(key==='talk')r.talks=(r.talks||0)+1;
+    if(diff<=0&&!notes.length){
+      l.insight=(l.insight||0)+1;
+      notes.push('+1 inspiração');
+    }
     if(diff)notes.push(signed(diff)+' de opinião');
     if(info.bond!==relation(r.opinion))notes.push(relation(r.opinion));
     if(before!==p.loyalty)notes.push(signed(p.loyalty-before)+' de lealdade');
-    return {title:p.name,text,note:notes.join(' · ')||'Sem mudanças'};
+    return {title:p.name,text,note:notes.join(' · '),insight:notes.includes('+1 inspiração')};
   }
   function topic(s,id) {
     const p=target(s,id);
@@ -248,6 +254,126 @@
   };
   const opposites={Fogo:'Água',Água:'Fogo',Metal:'Madeira',Madeira:'Metal'};
   const pairKey=(p,q)=>Math.min(p.id,q.id)+'-'+Math.max(p.id,q.id);
+
+  // A atividade da notícia é a do encontro. Um dos dois pode já ter trocado
+  // de ofício quando o jogador abre o diálogo ou carrega a partida.
+  const argumentsBySkill={
+    fish:(a,b)=>({
+      title:'Um peixe, dois anzóis',
+      text:`As linhas se cruzaram. ${a} sentiu o primeiro puxão, mas foi ${b} quem trouxe a carpa até a margem. De quem é a pesca?`,
+      first:`${a} ergue a carpa. ${b} recolhe a rede e vai embora sem esperar pelo jantar.`,
+      second:`${b} leva a carpa. ${a} desenrola a linha e mostra a você o anzol torto de tanto puxar.`,
+      truce:'Soltar a carpa',
+      settle:'Você manda soltar a carpa. Os dois reclamam, mas saem correndo juntos quando ela salta outra vez.',
+      offer:'Assar a carpa com seu arroz',
+      peace:`Você traz arroz e mostra como dividir o filé. ${a} dá a primeira porção a ${b}.`,
+      close:['O primeiro puxão conta.','A rede fez a diferença.','A carpa ganhou essa.','Tem lugar para todos à mesa.']
+    }),
+    cook:(a,b)=>({
+      title:'O último punhado de sal',
+      text:`${a} quer salgar o caldo agora. ${b} diz que a panela vai secar e o sal vai ficar. Os convidados já estão sentados.`,
+      first:`${a} acerta o tempero da primeira tigela. Na última, ${b} precisa trazer um jarro de água.`,
+      second:`${b} espera o caldo engrossar. ${a} serve a primeira mesa em silêncio, ouvindo os pedidos de sal.`,
+      truce:'Pôr o sal na mesa',
+      settle:'Você põe o sal na mesa. Os dois acham uma afronta, até uma criança pedir a receita do caldo.',
+      offer:'Usar seus legumes em outra panela',
+      peace:`Com seus legumes, você faz uma segunda porção. ${a} e ${b} provam as duas e resolvem misturar os caldos.`,
+      close:['A primeira tigela ficou perfeita.','Valeu a pena esperar.','Cada um sabe do seu prato.','Juntos acertamos o ponto.']
+    }),
+    build:(a,b)=>({
+      title:'A ponte e a figueira',
+      text:`${a} risca no chão uma ponte reta que corta a figueira. ${b} desenha uma curva por fora das raízes. O carro de bois espera na outra margem.`,
+      first:`${a} finca as estacas em linha reta. ${b} recolhe uma muda antes da primeira machadada.`,
+      second:`${b} protege as raízes. ${a} passa a tarde medindo a curva para que a carroça consiga virar.`,
+      truce:'Pedir uma planta em conjunto',
+      settle:'Você adia a obra até os dois trazerem um só desenho. Saem resmungando e voltam com a mesma régua.',
+      offer:'Dividir o almoço e refazer a planta',
+      peace:`Você abre a marmita e usa os palitos para mostrar um arco sobre as raízes. ${a} e ${b} correm buscar madeira.`,
+      close:['A travessia ficou mais curta.','A figueira continua em pé.','Duas mãos na mesma régua.','Até os palitos ajudaram.']
+    }),
+    duel:(a,b)=>({
+      title:'Depois do gongo',
+      text:`${a} exige o ponto da vitória. ${b} jura que o gongo soou antes do golpe. A turma inteira se volta para você.`,
+      first:`${a} recebe a fita da vitória. ${b} bate de novo no gongo, só para você ouvir quanto tempo o som dura.`,
+      second:`${b} guarda a espada, aliviando a pressão na mão. ${a} treina o mesmo golpe até escurecer.`,
+      truce:'Anular o duelo',
+      settle:'Você anula o duelo. A dupla protesta em coro e, pela primeira vez, concorda em alguma coisa.',
+      offer:'Oferecer um lanche e rever o golpe',
+      peace:`Depois do lanche, você repete a sequência devagar. ${a} e ${b} descobrem que o golpe e o gongo coincidiram. Empate.`,
+      close:['O toque foi preciso.','O tempo também decide.','Pelo menos nisso concordaram.','A próxima luta desempata.']
+    }),
+    lead:(a,b)=>({
+      title:'Quem guia o mutirão?',
+      text:`${a} reuniu a turma para consertar o telhado. ${b} já trouxe as telhas e distribuiu as tarefas. Agora dão ordens opostas.`,
+      first:`${a} organiza o grupo por fileiras. ${b} entrega a lista de tarefas e pega a escada mais distante.`,
+      second:`${b} põe todos em ação. ${a} fica no portão explicando por que os planos mudaram.`,
+      truce:'Deixar a turma votar',
+      settle:'Você pede que a turma vote. Os dois perdem a chefia e acabam no telhado, passando telhas de mão em mão.',
+      offer:'Reunir a equipe para um lanche',
+      peace:`Entre dois bolinhos, você sugere que ${a} organize as pessoas e ${b} cuide do material. O telhado fica pronto antes da chuva.`,
+      close:['Reunir gente já é liderar.','Um bom plano faz falta.','A turma teve a palavra.','Cada um tinha seu lugar.']
+    }),
+    command:(a,b)=>({
+      title:'A vigília do portão',
+      text:`${a} quer fechar o portão antes da neblina. ${b} insiste em esperar a última caravana. A guarda aguarda uma única ordem.`,
+      first:`A tranca desliza. ${a} agradece o apoio. ${b} olha pelas frestas, procurando a luz das carroças.`,
+      second:`${b} acende as lanternas. ${a} dobra a ronda até o último viajante entrar.`,
+      truce:'Consultar a guarda',
+      settle:'Você chama a guarda para decidir. Os dois se ressentem da interrupção, mas concordam em seguir o capitão da ronda.',
+      offer:'Levar rações à ronda de escolta',
+      peace:`Com as rações que você trouxe, ${b} pode sair em escolta. ${a} fecha o portão e só abre ao ouvir o sinal combinado.`,
+      close:['Primeiro, a segurança da Casa.','Ninguém ficou do lado de fora.','Uma só ordem para a guarda.','A escolta voltou em segurança.']
+    }),
+    qi:(a,b)=>({
+      title:'Um único lugar ao sol',
+      text:`${a} deixou uma almofada no ponto mais quente do santuário. ${b} chegou primeiro para meditar. Nenhum dos dois cede.`,
+      first:`${a} recupera a almofada. ${b} escolhe um canto frio e passa a sessão esfregando as mãos.`,
+      second:`${b} fecha os olhos ao sol. ${a} leva a almofada embora com um suspiro que ecoa por todo o salão.`,
+      truce:'Fechar a cortina',
+      settle:'Você fecha a cortina. A dupla reclama da sombra, mas logo encontra o mesmo ritmo de respiração.',
+      offer:'Preparar chá e guiar a respiração',
+      peace:`Você divide o chá e ensina uma prática em dupla. Quando termina, o sol já alcançou os pés de ${a} e ${b}.`,
+      close:['A almofada guardou o lugar.','Chegar cedo valeu o esforço.','Até a sombra trouxe paz.','O calor se espalhou.']
+    }),
+    trade:(a,b)=>({
+      title:'As três moedas que sobraram',
+      text:`${a} comprou as peras por uma pechincha. ${b} vendeu tudo antes do almoço. Cada um reclama para si as três moedas de lucro.`,
+      first:`${a} guarda as moedas para a próxima compra. ${b} fecha a banca e deixa o caixote para você carregar.`,
+      second:`${b} conta as moedas com orgulho. ${a} dobra o recibo e diz que a próxima compra fica por sua conta.`,
+      truce:'Reinvestir as três moedas',
+      settle:'Você manda devolver o lucro ao caixa. Os dois reclamam, depois começam a planejar juntos a próxima feira.',
+      offer:'Dividir um lanche e conferir as contas',
+      peace:`Sobre a toalha do lanche, você separa uma moeda para cada pessoa e uma para a banca. ${a} e ${b} assinam o acordo.`,
+      close:['O lucro começou na compra.','Vender também é uma arte.','A banca ganhou mais um dia.','Contas claras, parceiros em paz.']
+    })
+  };
+  function dispute(s,a,b,skill){
+    const left=target(s,a),right=target(s,b);
+    if(a===b||!left||!right||typeof skill!=='string'||!Object.hasOwn(argumentsBySkill,skill))return null;
+    const scene=argumentsBySkill[skill](left.name,right.name);
+    return {
+      id:'discussao-'+skill,dispute:true,rarity:'uncommon',minAge:8,
+      title:scene.title,text:scene.text,scene:Life.work[skill].scene,
+      choices:[
+        {label:'Apoiar '+left.name,result:scene.first,close:scene.close[0],opinion:5,other:-3,mutual:-2,skill,xp:1},
+        {label:'Apoiar '+right.name,result:scene.second,close:scene.close[1],opinion:-3,other:5,mutual:-2,skill,xp:1},
+        {label:scene.truce,result:scene.settle,close:scene.close[2],opinion:-1,other:-1,mutual:8,skill:'lead',xp:1},
+        {label:scene.offer,result:scene.peace,close:scene.close[3],opinion:3,other:3,mutual:10,food:-2,need:{skill,level:2}}
+      ]
+    };
+  }
+  // A intervenção altera o desfecho de uma conversa já ocorrida. Não avança
+  // o dia, não gasta outro encontro e não modifica a opinião sobre o jogador.
+  function resolvePair(s,a,b,delta,text){
+    const left=target(s,a),right=target(s,b),state=s.life?.routines;
+    if(!state||!left||!right||a===b||!Number.isFinite(delta))return 0;
+    const link=state.links[pairKey(left,right)];
+    if(!link||!state.members[a]||!state.members[b])return 0;
+    const before=link.opinion;
+    link.opinion=Math.max(-100,Math.min(100,before+Math.round(delta)));
+    if(text)link.memory=state.members[a].memory=state.members[b].memory=text;
+    return link.opinion-before;
+  }
   function meet(s,state,p,q){
     const a=Math.min(p.id,q.id),b=Math.max(p.id,q.id);
     const link=state.links[pairKey(p,q)]??={a,b,opinion:0};
@@ -266,7 +392,7 @@
     // Um colega mais experiente às vezes ensina algo ao outro.
     const gap=rank(left.xp[key])-rank(right.xp[key]);
     if(!clash&&gap&&roll(state)<.25)learn(s,gap>0?q.id:p.id,key);
-    return {a,b,text,delta:link.opinion-before};
+    return {a,b,text,delta:link.opinion-before,clash,skill:key};
   }
   function changeFocus(state,p){
     const r=state.members[p.id],options=Object.keys(Life.skills);
@@ -303,5 +429,5 @@
     for(const p of active)if(--state.members[p.id].remaining<=0)changeFocus(state,p);
     return events;
   }
-  globalThis.Bonds={profile,interact,adjust,topic,stamp,freeNow,focus,ensure,routine,learn,remember,simulate};
+  globalThis.Bonds={profile,interact,adjust,topic,stamp,freeNow,focus,ensure,routine,learn,remember,simulate,dispute,resolvePair};
 })();

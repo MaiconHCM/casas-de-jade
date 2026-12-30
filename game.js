@@ -8,6 +8,8 @@
   const given=['Xian','Yue','Ming','Yan','Qing','Hua','Lei','Mei','Lan','Tao','Yu','Jin','Zhi','Feng','An','Yun','Min','Lian'];
   const cities=['Ponte de Jade','Porto da Lua','Vale de Âmbar','Lago das Garças','Pico do Céu','Bosque de Sal','Cais do Sul','Rio de Prata','Pedra do Sol','Monte Branco','Costa do Chá','Ponte de Lótus','Baía das Pérolas','Lagoa Azul'];
   const houses=['da Névoa','das Sete Velas','da Brasa Rubra','do Corvo','da Orquídea','do Céu','do Bambu','da Raposa','do Tigre','do Pinheiro','do Gelo','da Pérola','do Salgueiro','da Lua','do Sol','da Chuva','da Garça','de Ônix','de Jade','da Lótus'];
+  const emblems=['da Garça','do Grou','da Orquídea','do Pinheiro','da Raposa','do Rio','da Lâmina','do Tigre','da Lua','do Bambu','da Montanha','do Dragão','da Ponte','do Sino','da Fênix','do Salgueiro'];
+  const epithets=['de Jade','de Ouro','da Aurora','da Névoa','de Prata','do Oeste','de Ônix','de Âmbar','Celeste','de Bronze','da Serra','do Norte'];
   const relics=['Espelho da Lua','Sino dos Ventos','Lâmina Celeste','Anel de Jade','Escama Solar','Leque de Gelo','Pérola do Rio','Pena de Fênix'];
   const elements=['Madeira','Fogo','Água','Terra','Metal'];
   const ok=msg=>({ok:true,msg}), error=msg=>({ok:false,msg});
@@ -42,13 +44,23 @@
     s.people.push(p);return p;
   }
   function start(seed='Jade-108',houseName=''){
+    return createWorld(seed,houseName,false);
+  }
+  function household(seed='Jade-108',houseName=''){
+    return createWorld(seed,houseName,true);
+  }
+  function createWorld(seed,houseName,rpg){
     const s={version:1,seed:String(seed).trim().slice(0,32)||'Jade-108',rng:17011,turn:0,
       people:[],nextId:0,chief:0,heir:null,home:0,qi:180,logs:[],claims:[],generation:1,
       lastCampaign:-1,gameOver:false,won:false,retired:[]};
     for(const t of s.seed)s.rng=(Math.imul(s.rng^t.codePointAt(0),16777619))>>>0;
+    // As três histórias de demonstração mantêm a composição e os sorteios
+    // originais. A campanha clássica também conserva suas regras de início.
+    const generated=rpg&&!['Jade-108','Rio-31','Lago-0'].includes(s.seed);
     const choices=shuffled(s,houses);
     const input=houseName.trim().replace(/^casa\s+/i,'').slice(0,22).trim();
-    s.name='Casa '+(input||(s.seed==='Jade-108'?'de Jade':choices.pop()));
+    const emblem=generated?pick(s,emblems)+' '+pick(s,epithets):null;
+    s.name='Casa '+(input||emblem||(s.seed==='Jade-108'?'de Jade':choices.pop()));
     const rivals=choices.filter(x=>('Casa '+x).toLowerCase()!==s.name.toLowerCase());
     const cityBag=shuffled(s,cities), relicBag=shuffled(s,relics);
     // A distância mínima deixa espaço para as legendas e evita centros sobrepostos.
@@ -64,6 +76,14 @@
       name:'Casa '+rivals.pop(),face:leaders.pop(),leader:pick(s,names)+' '+pick(s,given)
     }))}));
     const faces=shuffled(s,[1,2,3,4,5,6,7,9,10,11,12,13,14]);
+    if(generated)foundHouse(s,faces);
+    else classicHouse(s,faces);
+    if(rpg)s.mentor??=2;
+    Eco.init(s,()=>rng(s));
+    log(s,'A '+s.name+' ergueu seu estandarte em '+s.cities[s.home].name+'.');
+    return s;
+  }
+  function classicHouse(s,faces){
     const initial=s.seed==='Jade-108'?[0,1,2,5,7,6,10,9]:[pick(s,[0,8,15]),...faces.slice(0,7)];
     [null,0,0,0,1,1,2,3].forEach((parent,i)=>{
       const p=person(s,parent,initial[i],i===0?2:i<4?1:0);
@@ -72,12 +92,102 @@
       if(i===4)p.mode='guide';
       if(s.seed==='Jade-108')p.name=['Shen Yun','Lin Yue','Bai Feng','Han Zhi','Wu Lei','Su Lan','Luo Mei','Chen An'][i];
     });
-    Eco.init(s,()=>rng(s));
-    log(s,'A '+s.name+' ergueu seu estandarte em '+s.cities[s.home].name+'.');
-    return s;
+  }
+  function foundHouse(s,faces){
+    const count=rand(s,6,10),elders=shuffled(s,[0,8,15]);
+    // Mesmo com a perda dos anciãos restam mestres com vagas para os órfãos e Yun.
+    const masters=Math.ceil((count-1)/3);
+    const senior=rng(s)<.35;
+    const leader=person(s,null,elders.pop(),2);
+    Object.assign(leader,{age:rand(s,105,158),loyalty:100,skill:rand(s,68,94)});
+    const tutors=[leader];
+    if(senior){
+      const elder=person(s,leader.id,elders.pop(),1);
+      elder.age=rand(s,84,97);
+      tutors.push(elder);
+    }
+    for(let i=0;i<masters;i++){
+      const candidates=tutors.filter(p=>children(s,p.id).length<3&&depth(s,p)<2);
+      const tutor=pick(s,candidates);
+      const p=person(s,tutor.id,faces.pop(),1);
+      p.age=rand(s,tutor.parent===null?46:36,Math.min(tutor.age-6,75));
+      p.loyalty=rand(s,65,94);
+      tutors.push(p);
+    }
+    // Os mais novos podem aprender com qualquer mestre. O limite de três
+    // discípulos também conta Yun, desenhado à parte durante a infância.
+    s.mentor=pick(s,tutors.filter(p=>p.id!==s.chief&&children(s,p.id).length<3)).id;
+    while(s.people.length<count){
+      const tutor=pick(s,tutors.filter(p=>children(s,p.id).length<(p.id===s.mentor?2:3)));
+      person(s,tutor.id,faces.pop(),0);
+    }
+    pick(s,s.people.filter(p=>p.level===0)).mode='guide';
   }
   function maxLevel(p){return p.level===levels.length-1}
   function depth(s,p){let d=0;while(p.parent!==null){p=find(s,p.parent);d++}return d}
+  // O risco só existe nos seis últimos aniversários antes do limite.
+  // A sequência é própria para não alterar colheitas e preços do mercado.
+  function dies(s,p,birthday){
+    const remaining=lives[p.level]-p.age;
+    if(remaining<=0)return true;
+    if(!birthday||remaining>6)return false;
+    s.aging??={rng:(s.rng^0x375e64f3)>>>0};
+    return rng(s.aging)<.05*(7-remaining);
+  }
+  const eligible=p=>p.level>=1&&p.loyalty>=50&&p.age<lives[p.level];
+  // Salvamentos anteriores podem vir sem mestres jovens. A cidade só envia
+  // um regente se a criança ficar sem sucessor ou sem espaço para os alunos.
+  function regent(s){
+    const face=Array.from({length:16},(_,i)=>i).find(f=>!s.people.some(p=>p.face===f));
+    const p=person(s,s.chief,face,1);
+    p.loyalty=80;
+    log(s,p.name+' veio de '+s.cities[s.home].name+' para amparar Yun.');
+  }
+  function ageHouse(s){
+    const losses=[];
+    if(s.gameOver)return losses;
+    for(const p of s.people)p.age++;
+    // Os mestres recebem uma eventual herança só após envelhecerem.
+    const ordered=s.people.slice().sort((a,b)=>(a.id===s.chief)-(b.id===s.chief));
+    for(const p of ordered){
+      if(!dies(s,p,true))continue;
+      if(p.id===s.chief&&!s.people.some(q=>q!==p&&eligible(q)))regent(s);
+      depart(s,p,'morreu aos '+p.age+' anos');
+      losses.push(s.retired[0]);
+    }
+    if(losses.length){
+      if(!s.people.some(p=>p.id!==s.chief&&eligible(p)))regent(s);
+      while(s.people.filter(p=>p.level>=1).length*3<s.people.length)regent(s);
+      redistribute(s);
+      // Yun ainda não pode delegar. A nova chefia cuida dos bens da sede,
+      // dividindo a gestão com quem possui maior experiência disponível.
+      const managers=s.people.slice().sort((a,b)=>b.skill-a.skill);
+      for(const land of s.lands){
+        if(land.manager!==null)continue;
+        const manager=[chief(s),...managers].find(m=>s.lands.filter(l=>l.manager===m.id).length<2);
+        if(manager)land.manager=manager.id;
+      }
+    }
+    const hasRoom=p=>p.level>=1&&children(s,p.id).length<3;
+    const mentor=find(s,s.mentor??2);
+    s.mentor=(mentor&&hasRoom(mentor)?mentor:s.people.find(hasRoom))?.id??s.chief;
+    return losses;
+  }
+  // Às vezes o novo chefe já tinha três aprendizes e acolheu outro ramo
+  // inteiro. Redistribua os excedentes agora que a árvore voltou a ser única.
+  function redistribute(s){
+    const head=chief(s);
+    if(!head)return;
+    while(children(s,head.id).length>3){
+      const tutor=s.people.find(p=>p.level>=1&&children(s,p.id).length<3);
+      if(!tutor)break;
+      let branch=tutor;
+      while(branch.parent!==head.id)branch=find(s,branch.parent);
+      const others=children(s,head.id).filter(p=>p!==branch);
+      const student=others.find(p=>p.level===0)||others[0];
+      student.parent=tutor.id;
+    }
+  }
   function addDisciple(s,id){
     const p=find(s,id);
     if(!p||p.level<1)return error('Alcance a Fundação para aceitar discípulos.');
@@ -132,23 +242,23 @@
     return error('Ação desconhecida.');
   }
   // Ao morrer ou sair, um membro deixa vagas reais e os discípulos são acolhidos.
-  function depart(s,p,why){
+  function depart(s,p,why,deserted=false){
     const isHead=p.id===s.chief;
     // A guarda de quem morre volta à chefia. Desertores levam a própria guarda.
     if(p.guard && !isHead){
-      if(p.loyalty<20 && p.age<lives[p.level]){
+      if(deserted){
         log(s,'A guarda de '+p.name+' deixou a Casa com '+p.guard+' soldados.');
         Eco.release(s,p,p.guard);
       }else chief(s).guard+=p.guard;
     }
-    s.retired.unshift({name:p.name,age:p.age,face:p.face,why,turn:s.turn});
+    s.retired.unshift({id:p.id,name:p.name,age:p.age,face:p.face,why,turn:s.turn});
     s.retired.length=Math.min(s.retired.length,80);
     s.people=s.people.filter(v=>v.id!==p.id);
     if(s.heir===p.id)s.heir=null;
     s.lands.forEach(l=>{if(l.manager===p.id)l.manager=null;});
     log(s,p.name+' '+why+'.');
     if(isHead){
-      const candidates=s.people.filter(a=>a.level>=1&&a.loyalty>=50&&a.age<lives[a.level])
+      const candidates=s.people.filter(eligible)
         .sort((a,b)=>b.level-a.level||b.loyalty-a.loyalty);
       const heir=candidates.find(a=>a.id===s.heir)||candidates[0];
       if(!heir){
@@ -208,8 +318,8 @@
     // Resolva primeiro as baixas entre os membros para que o sucessor seja elegível.
     const ordered=s.people.slice().sort((a,b)=>(a.id===s.chief)-(b.id===s.chief));
     for(const p of ordered){
-      if(p.age>=lives[p.level])depart(s,p,'morreu aos '+p.age+' anos');
-      else if(p.loyalty<20)depart(s,p,'abandonou a Casa por falta de lealdade');
+      if(dies(s,p,!!s.life&&s.turn%4===0))depart(s,p,'morreu aos '+p.age+' anos');
+      else if(p.loyalty<20)depart(s,p,'abandonou a Casa por falta de lealdade',true);
       if(s.gameOver)break;
     }
     checkWin(s);
@@ -220,6 +330,6 @@
       s.won=true;log(s,'Três cidades e uma Alma nascente. A Casa venceu a campanha!');
     }
   }
-  globalThis.Jade={start,turn,act,date,log,find,chief,children,depth,flow,passive,levels,seasons,lives,
+  globalThis.Jade={start,household,ageHouse,turn,act,date,log,find,chief,children,depth,flow,passive,levels,seasons,lives,
     influence,opposition,cost,campaign,elements,checkWin};
 })();

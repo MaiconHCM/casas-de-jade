@@ -23,8 +23,9 @@ function respond(s) {
 function visit(s, id) {
   assert.equal(Life.tick(s), true);
   if (s.life.event) {
-    assert.ok(Life.current(s).social, s.life.event);
-    assert.equal(s.life.actor, id);
+    const e=Life.current(s);
+    if(e.social)assert.equal(s.life.actor, id);
+    else assert.ok(!e.activity&&!e.company, e.id);
     respond(s);
   }
   assert.equal(s.life.focus, 'social');
@@ -167,6 +168,7 @@ test('uma cena de aproximação guarda a pessoa escolhida e o período até a re
       const free = Bonds.profile(s, id).available;
       assert.ok(Life.tick(s));
       if (!s.life.event) continue;
+      if (!Life.current(s).social){respond(s);continue}
       assert.ok(free);
       assert.ok(Life.current(s).social);
       const back = reload(s);
